@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import { ArrowUp } from 'lucide-react';
 import { FooterSkeleton } from '@/components/SectionSkeletons';
 
@@ -31,15 +30,26 @@ export default function Footer({ isLoading = false }: FooterProps = {}) {
             className="group flex items-center gap-2 select-none"
             aria-label="fastcode.win"
           >
-            <Image
-              src="/assets/fastcode-logo.png"
-              alt="شعار fastcode.win"
-              width={877}
-              height={845}
-              loading="lazy"
-              decoding="async"
-              className="size-7 sm:size-8 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(59,130,246,0.35)] transition-transform duration-200 group-hover:scale-105"
-            />
+            <div className="relative flex size-7 sm:size-8 shrink-0 items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="flex size-7 sm:size-8 items-center justify-center rounded-lg bg-gradient-to-tr from-purple-600 via-indigo-600 to-cyan-500 font-kufi text-[11px] font-extrabold text-white shadow-sm transition-transform duration-200 group-hover:scale-105 select-none"
+              >
+                FC
+              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fastcode-logo.png"
+                alt="شعار fastcode.win"
+                width={877}
+                height={845}
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="absolute inset-0 size-full object-contain drop-shadow-[0_2px_8px_rgba(59,130,246,0.35)] transition-transform duration-200 group-hover:scale-105"
+              />
+            </div>
             <span className="font-mono text-sm sm:text-base font-bold text-white transition-colors group-hover:text-cyan-300 tracking-tight">
               fastcode.win
             </span>

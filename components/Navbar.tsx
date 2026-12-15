@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useRef } from 'react';
-import Image from 'next/image';
 import { ArrowLeft, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/utils';
@@ -20,16 +19,8 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
-  const [logoLoaded, setLogoLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const logoClicksRef = useRef<number[]>([]);
-  const logoImgRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    const img = logoImgRef.current;
-    if (img?.complete && img.naturalWidth > 0) {
-      setLogoLoaded(true);
-    }
-  }, []);
 
   const registerLogoTap = (e: React.SyntheticEvent) => {
     const now = Date.now();
@@ -127,37 +118,27 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
             className="group flex shrink-0 items-center gap-2 select-none cursor-pointer"
             aria-label="Fast-Code"
           >
-            <span className="relative inline-flex h-10 sm:h-12 w-auto aspect-[877/845] shrink-0 items-center justify-center">
-              {!logoLoaded && (
-                <span
-                  aria-hidden="true"
-                  className="skeleton-shimmer pointer-events-none absolute inset-0 rounded-xl opacity-20 border border-white/10 transition-opacity duration-300"
+            <div className="relative flex size-9 sm:size-11 shrink-0 items-center justify-center">
+              {/* شارة أنيقة وفورية تضمن عدم وجود أي فراغ أو وميض أو تأخير */}
+              <span
+                aria-hidden="true"
+                className="flex size-9 sm:size-10 items-center justify-center rounded-xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-cyan-500 font-kufi text-xs sm:text-sm font-extrabold text-white shadow-md shadow-purple-900/40 transition-transform duration-200 group-hover:scale-105 select-none"
+              >
+                FC
+              </span>
+              {!imgError && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src="/assets/fastcode-logo.png"
+                  alt="شعار Fast-Code"
+                  width={877}
+                  height={845}
+                  decoding="async"
+                  onError={() => setImgError(true)}
+                  className="absolute inset-0 size-full object-contain drop-shadow-[0_4px_12px_rgba(30,64,175,0.4)] transition-transform duration-200 group-hover:scale-105"
                 />
               )}
-              <Image
-                ref={(node) => {
-                  logoImgRef.current = node;
-                  if (node?.complete && node.naturalWidth > 0 && !logoLoaded) {
-                    setLogoLoaded(true);
-                  }
-                }}
-                src="/assets/fastcode-logo.png"
-                alt="شعار Fast-Code"
-                width={877}
-                height={845}
-                loading="lazy"
-                decoding="async"
-                sizes="(min-width: 640px) 48px, 40px"
-                quality={90}
-                referrerPolicy="no-referrer"
-                onLoad={() => setLogoLoaded(true)}
-                onError={() => setLogoLoaded(true)}
-                className={cn(
-                  'h-10 sm:h-12 w-auto shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(30,64,175,0.4)] transition-[transform,opacity] duration-300 group-hover:scale-105',
-                  logoLoaded ? 'opacity-100' : 'opacity-90',
-                )}
-              />
-            </span>
+            </div>
             <span className="flex shrink-0 flex-col leading-none">
               <span className="whitespace-nowrap font-kufi text-sm sm:text-base font-bold tracking-tight text-white">
                 Fast-Code
