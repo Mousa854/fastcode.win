@@ -80,7 +80,7 @@ export default function TechCapabilities() {
                   <div className="flex items-center justify-between text-[10px] text-white">
                     <span className="flex items-center gap-1.5">
                       <span className="size-1.5 rounded-full bg-emerald-400" />
-                      Gemini 2.5 متصل
+                      Gemini متصل
                     </span>
                     <span className="font-mono">1.2s</span>
                   </div>

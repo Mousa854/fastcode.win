@@ -25,7 +25,7 @@ const TECH_STACK = [
   'React 19',
   'TypeScript',
   'Tailwind CSS',
-  'Gemini 2.5',
+  'Gemini',
   'OpenAI',
   'Stripe',
   'Vercel',

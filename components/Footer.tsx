@@ -68,8 +68,8 @@ export default function Footer({ isLoading = false }: FooterProps = {}) {
 
         {/* Scroll To Top Button */}
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[11px] text-zinc-400">
-            © {new Date().getFullYear()} fastcode.win.
+          <span dir="ltr" className="font-mono text-[11px] text-zinc-400">
+            © {new Date().getFullYear()} fastcode.win
           </span>
           <button
             onClick={scrollToTop}
