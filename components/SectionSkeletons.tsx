@@ -333,13 +333,13 @@ export function FooterSkeleton() {
   return (
     <footer
       aria-hidden="true"
-      className="relative w-full overflow-hidden border-t border-white/10 bg-[#070708] px-4 py-10 sm:px-6 lg:px-8"
+      className="relative w-full overflow-hidden border-t border-white/10 bg-[#070708] px-4 py-4 sm:py-5 sm:px-6 lg:px-8"
     >
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
-        <div className="flex flex-col items-center gap-3 sm:flex-row">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:gap-5 md:flex-row">
+        <div className="flex flex-col items-center gap-2.5 sm:flex-row">
           <div className="flex items-center gap-2">
-            <div className="skeleton-shimmer-dark size-7 rounded-lg" />
-            <div className="skeleton-shimmer-dark h-4 w-20 rounded-md" />
+            <div className="skeleton-shimmer-dark size-7 sm:size-8 rounded-lg" />
+            <div className="skeleton-shimmer-dark h-4 w-24 rounded-md" />
           </div>
           <div className="skeleton-shimmer-dark h-3 w-56 rounded-md" />
         </div>
@@ -351,9 +351,9 @@ export function FooterSkeleton() {
           <div className="skeleton-shimmer-dark h-3 w-16 rounded" />
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div className="skeleton-shimmer-dark h-3 w-24 rounded" />
-          <div className="skeleton-shimmer-dark size-9 rounded-xl" />
+          <div className="skeleton-shimmer-dark size-8 rounded-lg" />
         </div>
       </div>
     </footer>

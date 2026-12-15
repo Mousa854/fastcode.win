@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { ArrowUp } from 'lucide-react';
 import { FooterSkeleton } from '@/components/SectionSkeletons';
 
@@ -19,21 +20,30 @@ export default function Footer({ isLoading = false }: FooterProps = {}) {
   }
 
   return (
-    <footer className="relative w-full overflow-hidden border-t border-white/10 bg-[#070708] px-4 py-10 text-white sm:px-6 lg:px-8">
+    <footer className="relative w-full overflow-hidden border-t border-white/10 bg-[#070708] px-4 py-4 sm:py-5 text-white sm:px-6 lg:px-8">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-purple-500/35 to-transparent" />
 
-      <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
+      <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:gap-5 md:flex-row">
         {/* Brand & Slogan */}
-        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-right">
-          <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-tr from-purple-600 to-cyan-500 text-xs font-bold text-white shadow-sm">
-              FC
+        <div className="flex flex-col items-center gap-2.5 text-center sm:flex-row sm:text-right">
+          <a
+            href="https://fastcode.win"
+            className="group flex items-center gap-2 select-none"
+            aria-label="fastcode.win"
+          >
+            <Image
+              src="/assets/fastcode-logo.png"
+              alt="شعار fastcode.win"
+              width={32}
+              height={32}
+              loading="lazy"
+              className="size-7 sm:size-8 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(59,130,246,0.35)] transition-transform duration-200 group-hover:scale-105"
+            />
+            <span className="font-mono text-sm sm:text-base font-bold text-white transition-colors group-hover:text-cyan-300 tracking-tight">
+              fastcode.win
             </span>
-            <span className="font-kufi text-base font-bold text-white">
-              Fast-Code
-            </span>
-          </div>
-          <span className="hidden text-white/60 sm:inline">·</span>
+          </a>
+          <span className="hidden text-white/40 sm:inline">·</span>
           <p className="font-cairo text-xs text-zinc-300 font-medium">
             تصميم وبرمجة المواقع — حيث تلتقي السرعة والجمال.
           </p>
@@ -56,13 +66,13 @@ export default function Footer({ isLoading = false }: FooterProps = {}) {
         </nav>
 
         {/* Scroll To Top Button */}
-        <div className="flex items-center gap-4">
-          <span className="font-mono text-[11px] text-white">
-            © {new Date().getFullYear()} Fast-Code.
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-[11px] text-zinc-400">
+            © {new Date().getFullYear()} fastcode.win.
           </span>
           <button
             onClick={scrollToTop}
-            className="cursor-pointer rounded-xl bg-white/5 p-2.5 text-white transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-purple-400"
+            className="cursor-pointer rounded-lg bg-white/5 p-2 text-white transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-purple-400"
             aria-label="العودة لأعلى الصفحة"
             title="العودة لأعلى الصفحة"
           >
