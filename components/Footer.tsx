@@ -34,9 +34,10 @@ export default function Footer({ isLoading = false }: FooterProps = {}) {
             <Image
               src="/assets/fastcode-logo.png"
               alt="شعار fastcode.win"
-              width={32}
-              height={32}
+              width={877}
+              height={845}
               loading="lazy"
+              decoding="async"
               className="size-7 sm:size-8 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(59,130,246,0.35)] transition-transform duration-200 group-hover:scale-105"
             />
             <span className="font-mono text-sm sm:text-base font-bold text-white transition-colors group-hover:text-cyan-300 tracking-tight">

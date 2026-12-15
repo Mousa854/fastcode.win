@@ -27,8 +27,7 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
   useEffect(() => {
     const img = logoImgRef.current;
     if (img?.complete && img.naturalWidth > 0) {
-      const id = window.requestAnimationFrame(() => setLogoLoaded(true));
-      return () => window.cancelAnimationFrame(id);
+      setLogoLoaded(true);
     }
   }, []);
 
@@ -128,28 +127,34 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
             className="group flex shrink-0 items-center gap-2 select-none cursor-pointer"
             aria-label="Fast-Code"
           >
-            <span className="relative inline-flex h-10 sm:h-13 lg:h-14 aspect-[877/845] shrink-0 items-center justify-center">
+            <span className="relative inline-flex h-10 sm:h-12 w-auto aspect-[877/845] shrink-0 items-center justify-center">
               {!logoLoaded && (
                 <span
                   aria-hidden="true"
-                  className="skeleton-shimmer pointer-events-none absolute inset-0 rounded-xl opacity-25 border border-white/10"
+                  className="skeleton-shimmer pointer-events-none absolute inset-0 rounded-xl opacity-20 border border-white/10 transition-opacity duration-300"
                 />
               )}
               <Image
-                ref={logoImgRef}
+                ref={(node) => {
+                  logoImgRef.current = node;
+                  if (node?.complete && node.naturalWidth > 0 && !logoLoaded) {
+                    setLogoLoaded(true);
+                  }
+                }}
                 src="/assets/fastcode-logo.png"
                 alt="شعار Fast-Code"
                 width={877}
                 height={845}
-                sizes="(min-width: 1024px) 56px, (min-width: 640px) 52px, 40px"
+                loading="lazy"
+                decoding="async"
+                sizes="(min-width: 640px) 48px, 40px"
                 quality={90}
-                priority
                 referrerPolicy="no-referrer"
                 onLoad={() => setLogoLoaded(true)}
                 onError={() => setLogoLoaded(true)}
                 className={cn(
-                  'h-10 sm:h-13 lg:h-14 w-auto shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(30,64,175,0.4)] transition-[transform,opacity] duration-200 group-hover:scale-105',
-                  logoLoaded ? 'opacity-100' : 'opacity-0',
+                  'h-10 sm:h-12 w-auto shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(30,64,175,0.4)] transition-[transform,opacity] duration-300 group-hover:scale-105',
+                  logoLoaded ? 'opacity-100' : 'opacity-90',
                 )}
               />
             </span>
