@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Serif:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary": "#ffffff", "on-tertiary": "#ffffff", "on-primary-fixed-variant": "#3f465c", "surface-container-highest": "#e5e2db", "secondary": "#835400", "primary-container": "#131b2e", "surface-bright": "#fcf9f2", "on-secondary-container": "#764b00", "on-primary-container": "#7c839b", "on-background": "#1c1c18", "on-secondary-fixed": "#2a1800", "tertiary-container": "#002114", "secondary-container": "#ffbd63", "surface-variant": "#e5e2db", "on-tertiary-fixed-variant": "#005137", "on-surface": "#1c1c18", "on-secondary-fixed-variant": "#643f00", "on-error": "#ffffff", "inverse-on-surface": "#f3f0e9", "surface-container-lowest": "#ffffff", "on-error-container": "#93000a", "on-tertiary-fixed": "#002114", "tertiary-fixed-dim": "#68dba9", "outline-variant": "#c6c6cd", "primary": "#000000", "background": "#fcf9f2", "primary-fixed-dim": "#bec6e0", "on-primary-fixed": "#131b2e", "inverse-primary": "#bec6e0", "error": "#ba1a1a", "surface-container-low": "#f6f3ec", "secondary-fixed": "#ffddb5", "on-primary": "#ffffff", "tertiary-fixed": "#85f8c4", "error-container": "#ffdad6", "surface-container": "#f1eee7", "primary-fixed": "#dae2fd", "on-surface-variant": "#45464d", "tertiary": "#000000", "surface": "#fcf9f2", "secondary-fixed-dim": "#fcba60", "inverse-surface": "#31312c", "surface-dim": "#dcdad3", "surface-container-high": "#ebe8e1", "surface-tint": "#565e74", "on-tertiary-container": "#069669", "outline": "#76777d" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "margin-mobile": "1.25rem", "gutter": "1.5rem", "space-xs": "0.25rem", "space-xl": "3rem", "space-sm": "0.5rem", "space-md": "1rem", "space-lg": "1.75rem", "gutter-mobile": "1rem", "margin": "3rem" }, "fontFamily": { "headline-md": ["Noto Serif"], "headline-xl": ["Noto Serif"], "label-lg": ["IBM Plex Sans"], "body-sm": ["IBM Plex Sans"], "headline-xl-mobile": ["Noto Serif"], "display-lg": ["Noto Serif"], "label-md": ["IBM Plex Sans"], "headline-lg": ["Noto Serif"], "body-lg": ["IBM Plex Sans"], "body-md": ["IBM Plex Sans"], "headline-sm": ["Noto Serif"], "label-sm": ["IBM Plex Sans"], "display-lg-mobile": ["Noto Serif"], "body-xl": ["IBM Plex Sans"] }, "fontSize": { "headline-md": ["22px", { "lineHeight": "30px", "fontWeight": "600" }], "headline-xl": ["36px", { "lineHeight": "46px", "fontWeight": "500" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.08em", "fontWeight": "600" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }], "headline-xl-mobile": ["26px", { "lineHeight": "34px", "fontWeight": "500" }], "display-lg": ["48px", { "lineHeight": "60px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }], "headline-lg": ["28px", { "lineHeight": "36px", "fontWeight": "500" }], "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }], "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.1em", "fontWeight": "600" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "body-xl": ["18px", { "lineHeight": "28px", "fontWeight": "400" }] } } } };</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style></head><body class="bg-surface text-on-surface flex flex-col min-h-screen selection:bg-secondary-container selection:text-on-secondary-fixed"><header class="fixed top-0 inset-x-0 z-50 bg-primary-container text-on-primary shadow-[0_4px_20px_-2px_rgba(15,23,42,0.12)] pt-safe"><div class="h-16 px-margin-mobile flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm"><div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-secondary-container shadow-[0_2px_8px_rgba(255,189,99,0.15)]"><span class="material-symbols-outlined text-[22px]">local_florist</span></div><div class="flex flex-col text-right"><h1 class="font-headline-sm text-headline-sm text-surface-bright tracking-tight leading-none">فندق قصر الياسمين</h1><span class="font-label-sm text-label-sm text-secondary-container tracking-wider mt-1">دمشق القديمة • فخامة خالدة</span></div></div><div class="flex items-center gap-space-xs"><a class="min-w-[44px] min-h-[44px] flex items-center justify-center text-secondary-fixed hover:text-surface-bright transition-colors rounded-full hover:bg-surface-container-highest/10" href="tel:011334455" title="الاتصال المباشر 011-334455"><span class="material-symbols-outlined text-[20px]">call</span></a><a class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-tertiary-container hover:text-tertiary-fixed transition-colors rounded-full hover:bg-surface-container-highest/10" href="https://wa.me/96311334455" title="مكتب الاستقبال واتساب"><span class="material-symbols-outlined text-[20px]">chat</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full text-on-surface">
+<!-- 1. شريط الإشعار العلوي والضيافة -->
+<div class="w-full bg-secondary-container text-on-secondary-fixed py-2.5 px-margin-mobile flex items-center justify-between gap-space-sm shadow-sm">
+<div class="flex items-center gap-space-xs overflow-hidden">
+<span class="material-symbols-outlined text-[18px] text-secondary shrink-0">local_florist</span>
+<span class="font-label-sm text-label-sm truncate font-semibold">أهلاً بكم في دمشق الياسمين • حجز مباشر بدون عمولات وخصم 15% للإقامة العائلية</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-secondary-fixed opacity-70 shrink-0">verified</span>
+</div>
+<!-- 2. الواجهة الرئيسية (Hero Section) -->
+<div class="relative w-full px-margin-mobile pt-space-md pb-space-lg flex flex-col gap-space-md">
+<!-- الصورة الرئيسية للهو والنافورة الرخامية -->
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg bg-surface-container-high">
+<img alt="بهو فندق قصر الياسمين بدمشق مع نافورة رخامية كلاسيكية وأقواس أندلسية دمشقية" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_p2ms9UAmsI00jw0wo7kZlK_PQZhGUi0clLBPjrw5R78HrjT7qp_LzCo-R_9WNxUORZsBnf3hBVUWOMKeCA0qkkzYlvOMGoKchvnxx_nIxw0iTf2kUXil4Ov8SRDZVQPJJ3HSO86Fyu_RQqAx5UYq5XF6sUzmR0s5T3i1vTGsb2aU6vgOPMyN0ed9vaRpIAsZr2DckGbB5sgurpU8d9Wwi0KP4gSTkl8BXMXISA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/85 via-primary-container/30 to-transparent"></div>
+<div class="absolute bottom-0 inset-x-0 p-space-md flex flex-col gap-space-xs">
+<div class="inline-flex items-center gap-1.5 self-start px-2 py-1 rounded bg-secondary-container/90 text-on-secondary-fixed font-label-sm text-label-sm backdrop-blur-sm">
+<span class="material-symbols-outlined text-[14px]">stars</span>
+<span>ضيافة دمشقية خمس نجوم</span>
+</div>
+<h2 class="font-headline-xl-mobile text-headline-xl-mobile text-surface-bright font-bold leading-tight">
+          أصالة الضيافة الدمشقية
+        </h2>
+<p class="font-body-sm text-body-sm text-surface-variant line-clamp-2">
+          إقامة هادئة وخدمة فندقية راقية تليق بكم وبعائلاتكم في قلب دمشق النابض بالحياة والتاريخ
+        </p>
+</div>
+</div>
+<!-- العنوان الفرعي والوصف المفصل -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center gap-2 text-secondary">
+<span class="material-symbols-outlined text-[20px]">shield_moon</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">موقع استراتيجي هادئ وخصوصية متناهية</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        موقع استراتيجي هادئ في قلب دمشق، طاقة وكهرباء مستمرة 24/7، إنترنت فايبر فائق السرعة، وخصوصية تامة صُممت خصيصاً لراحة الأسر ورجال الأعمال.
+      </p>
+<!-- شارات الثقة السريعة -->
+<div class="grid grid-cols-2 gap-space-xs pt-space-xs">
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0">bolt</span>
+<span class="font-label-sm text-label-sm font-medium">كهرباء وتكييف 24/7</span>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0">wifi</span>
+<span class="font-label-sm text-label-sm font-medium">فايبر بصري فائق السرعة</span>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low text-on-surface">
+<span class="material-symbols-outlined text-on-tertiary-container text-[20px] shrink-0">chat</span>
+<span class="font-label-sm text-label-sm font-medium">حجز واتساب فوري مؤكد</span>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0">local_parking</span>
+<span class="font-label-sm text-label-sm font-medium">مواقف خاصة ومراقبة</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. أداة الحجز المباشر السريع (Direct WhatsApp Booking Engine) -->
+<section class="px-margin-mobile pb-space-lg w-full">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between border-b pb-space-xs" style="border-color: rgba(131, 84, 0, 0.1);">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[18px]">calendar_month</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">محرك الحجز المباشر المضمون</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-tertiary-container bg-surface-container-high px-2 py-0.5 rounded-full font-bold">بدون عمولات</span>
+</div>
+<form class="flex flex-col gap-space-sm" id="whatsappBookingForm" onsubmit="event.preventDefault(); submitBooking();">
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-semibold">تاريخ الوصول</label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm p-2.5 rounded-lg outline-none focus:bg-surface-bright transition-all" id="checkInDate" required="" type="date"/>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-semibold">تاريخ المغادرة</label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm p-2.5 rounded-lg outline-none focus:bg-surface-bright transition-all" id="checkOutDate" required="" type="date"/>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-semibold">نوع الإقامة</label>
+<select class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm p-2.5 rounded-lg outline-none focus:bg-surface-bright transition-all" id="roomType">
+<option value="جناح العائلة الدمشقي المتصل (Family Suite)">جناح العائلة الدمشقي المتصل (75 م² - غرفتان)</option>
+<option value="غرفة رجال الأعمال الكلاسيكية (Deluxe Executive)">غرفة رجال الأعمال الكلاسيكية (38 م² - مكتب عمل)</option>
+<option value="الجناح الملكي البانورامي (Royal VIP Suite)">الجناح الملكي البانورامي (110 م² - صالون وجاكوزي)</option>
+<option value="غرفة ديلوكس مفردة">غرفة ديلوكس مفردة (إطلالة هادئة)</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-semibold">عدد النزلاء</label>
+<select class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm p-2.5 rounded-lg outline-none focus:bg-surface-bright transition-all" id="guestCount">
+<option value="عائلة (3 إلى 5 أفراد)">عائلة (3 إلى 5 أفراد)</option>
+<option value="عائلة كبيرة (أكثر من 5 أفراد)">عائلة كبيرة (أكثر من 5 أفراد)</option>
+<option value="نزيلان (شخصين بالغين)">نزيلان (شخصين بالغين)</option>
+<option value="نزيل واحد (مفرد)">نزيل واحد (مفرد)</option>
+</select>
+</div>
+<div class="p-3 bg-surface-container-low rounded-lg flex items-center justify-between gap-2 mt-1">
+<label class="flex items-center gap-2 cursor-pointer" for="extraBedOption">
+<input class="w-4 h-4 rounded text-secondary accent-secondary focus:ring-0" id="extraBedOption" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">طلب سرير إضافي للأطفال أو جناح متصل</span>
+</label>
+<span class="material-symbols-outlined text-secondary text-[20px]">crib</span>
+</div>
+<button class="w-full mt-2 py-3.5 px-space-md bg-on-tertiary-container hover:bg-on-tertiary-fixed-variant text-on-primary font-headline-sm text-headline-sm rounded-lg shadow-md flex items-center justify-center gap-2 transition-transform active:scale-[0.98]" type="submit">
+<span class="material-symbols-outlined text-[24px]">send</span>
+<span>تحقق من التوفر واحجز فوراً عبر واتساب ⚡</span>
+</button>
+</form>
+</div>
+</section>
+<!-- 4. قسم الغرف والأجنحة الفندقية -->
+<section class="px-margin-mobile pb-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[18px]">bed</span>
+<span class="font-label-md text-label-md uppercase tracking-wider">الإقامة الراقية</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface font-bold">أجنحة وغرف قصر الياسمين</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">أجنحة واسعة توفر أعلى درجات الخصوصية والعزل الصوتي لعائلتكم الكريمة</p>
+</div>
+<!-- بطاقة 1: جناح العائلة الدمشقي المتصل -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col">
+<div class="relative w-full aspect-[16/10] bg-surface-container">
+<img alt="جناح العائلة الدمشقي المتصل بسرير ملكي ديكورات أرابيسك دمشقية فاخرة" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwkqjDQRddBECR6dBs-F3Yc6JJ9ihjSugiBgpYxE1qewnnpsXV_tsDB5enAF-7PgwijMpYx3aMWmnVTaRjV32kMDTPme0pioWD0JbE96RsVHVqMxxhoxLSWQrtqV53iOM-3BKax5rghf7mcU4Qq4tKphR3bQvPDuU4qe2-zRi4YpnMtr450RRVLNKLCtI-VNccayvDOLxsiqhFfsjfICdv0mbxsndg6JDtlKspww"/>
+<div class="absolute top-3 right-3 bg-secondary text-on-secondary px-2.5 py-1 rounded font-label-sm text-label-sm shadow-sm font-semibold">
+          الأكثر طلباً للعائلات
+        </div>
+</div>
+<div class="p-space-md flex flex-col gap-space-sm">
+<div class="flex justify-between items-start">
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">جناح العائلة الدمشقي المتصل</h4>
+<span class="font-label-sm text-label-sm text-on-surface-variant">المساحة: 75 م² • استيعاب عائلي مثالي</span>
+</div>
+<div class="text-left">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">450,000</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">ل.س / ليلة</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          غرفتان نوم وصالة جلوس واسعة بخصوصية تامة، سرير كينغ وسريران مفردان، حمامان رخاميان مستقلان، ومطبخ تحضيري صغير مجهز بالكامل.
+        </p>
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">غرفتان متصلتان</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">2 حمام رخام</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">تكييف مستقل</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">شاشة 55 بوصة</span>
+</div>
+<button class="w-full mt-2 py-2.5 px-4 bg-primary-container text-surface-bright rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-primary transition-colors" onclick="bookSpecificRoom('جناح العائلة الدمشقي المتصل (450,000 ل.س)')">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span>حجز هذا الجناح عبر واتساب</span>
+</button>
+</div>
+</div>
+<!-- بطاقة 2: غرفة رجال الأعمال الكلاسيكية -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col">
+<div class="p-space-md flex flex-col gap-space-sm">
+<div class="flex justify-between items-start">
+<div>
+<div class="inline-block px-2 py-0.5 bg-surface-container-high rounded text-secondary font-label-sm text-label-sm mb-1 font-semibold">رجال الأعمال</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">غرفة رجال الأعمال الكلاسيكية (Deluxe Executive)</h4>
+<span class="font-label-sm text-label-sm text-on-surface-variant">المساحة: 38 م² • إطلالة هادئة مريحة</span>
+</div>
+<div class="text-left shrink-0">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">250,000</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">ل.س / ليلة</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          مكتب عمل فاخر ومريح، اتصال إنترنت فايبر مخصص فائق السرعة، عزل صوتي تام، ماكينة قهوة إسبريسو، وإطلالة هادئة تدعم الإنجاز والاسترخاء.
+        </p>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">مكتب عمل مريح</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">فايبر فائق السرعة</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">صانعة قهوة خاصة</span>
+</div>
+<button class="w-full mt-2 py-2.5 px-4 bg-primary-container text-surface-bright rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-primary transition-colors" onclick="bookSpecificRoom('غرفة رجال الأعمال الكلاسيكية (250,000 ل.س)')">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span>حجز هذه الغرفة</span>
+</button>
+</div>
+</div>
+<!-- بطاقة 3: الجناح الملكي البانورامي -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col">
+<div class="p-space-md flex flex-col gap-space-sm">
+<div class="flex justify-between items-start">
+<div>
+<div class="inline-block px-2 py-0.5 bg-secondary-container rounded text-on-secondary-fixed font-label-sm text-label-sm mb-1 font-semibold">فخامة ملكية VIP</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">الجناح الملكي البانورامي (Royal VIP Suite)</h4>
+<span class="font-label-sm text-label-sm text-on-surface-variant">المساحة: 110 م² • بانوراما دمشق الفيحاء</span>
+</div>
+<div class="text-left shrink-0">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">800,000</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">ل.س / ليلة</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          إطلالة بانورامية ساحرة على معالم دمشق، صالون استقبال ضيوف مستقل وفخم، جاكوزي خاص، وخدمة كونسيرج ومساعد شخصي على مدار 24 ساعة.
+        </p>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">صالون ضيافة منفصل</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">جاكوزي خاص</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">مساعد شخصي</span>
+</div>
+<button class="w-full mt-2 py-2.5 px-4 bg-primary-container text-surface-bright rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-primary transition-colors" onclick="bookSpecificRoom('الجناح الملكي البانورامي VIP (800,000 ل.س)')">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span>حجز الجناح الملكي</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 5. خدمات ومرافق الفندق الأساسية (6 بطاقات بأيقونات SVG دقيقة وأنيقة) -->
+<section class="px-margin-mobile pb-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span class="font-label-md text-label-md uppercase tracking-wider">مرافق متكاملة</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface font-bold">معايير الراحة الفندقية الاستثنائية</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">خدمات تم تصميمها لتضمن لكم إقامة خالية من المتاعب وبأعلى مقاييس الجودة</p>
+</div>
+<div class="grid grid-cols-1 gap-space-sm">
+<!-- 1 -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-space-sm">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+</svg>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">طاقة وكهرباء وتكييف 24/7</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">مولدات طاقة حديثة فائقة الصمت وأنظمة تكييف مركزي ومصاعد تعمل بلا انقطاع لضمان برودة وانتعاش مستمر.</p>
+</div>
+</div>
+<!-- 2 -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-space-sm">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+<path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+<path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+<line x1="12" x2="12.01" y1="20" y2="20"></line>
+</svg>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">إنترنت فايبر فائق السرعة</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">بنية تحتية للألياف الضوئية تغطي كافة الغرف والأجنحة وقاعات الأعمال بدون تقطيع وبسرعات قياسية مجاناً.</p>
+</div>
+</div>
+<!-- 3 -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-space-sm">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+<path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+<line x1="6" x2="6" y1="1" y2="4"></line>
+<line x1="10" x2="10" y1="1" y2="4"></line>
+<line x1="14" x2="14" y1="1" y2="4"></line>
+</svg>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">إفطار دمشقي ومأكولات شرقية طازجة</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">بوفيه إفطار دمشقي غني مشمول مجاناً في بهو الفندق، وقائمة أطعمة شامية شهية تُقدم مباشرة لجناحكم بنظافة تامة.</p>
+</div>
+</div>
+<!-- 4 -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-space-sm">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<rect height="14" rx="2" width="20" x="2" y="5"></rect>
+<line x1="2" x2="22" y1="10" y2="10"></line>
+</svg>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">مواقف سيارات خاصة ومراقبة</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">كراج فندقي مسقوف تحت حراسة أمنية مستمرة وكاميرات مراقبة على مدار 24 ساعة مجاناً لسيارات النزلاء.</p>
+</div>
+</div>
+<!-- 5 -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-space-sm">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+<circle cx="9" cy="7" r="4"></circle>
+<path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+<path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+</svg>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">قاعات اجتماعات ومؤتمرات مجهزة</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">قاعات احترافية مزودة بأحدث شاشات العرض الذكية، أنظمة صوتية فائقة الوضوح، وخدمات الضيافة لرجال الأعمال.</p>
+</div>
+</div>
+<!-- 6 -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-space-sm">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+<circle cx="12" cy="7" r="4"></circle>
+</svg>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">استقبال وخدمة ضيوف 24 ساعة</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">طاقم استقبال متمرس على مدار الساعة، خدمة حفظ الأمانات، ومكتب لتنسيق النقل الآمن من وإلى مطار دمشق الدولي.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 6. قسم قاعات الاجتماعات ورجال الأعمال (Business & Events) -->
+<section class="px-margin-mobile pb-space-lg w-full">
+<div class="bg-primary-container text-surface-bright rounded-xl p-space-md shadow-md flex flex-col gap-space-sm relative overflow-hidden">
+<div class="flex items-center gap-2 text-secondary-container">
+<span class="material-symbols-outlined text-[20px]">meeting_room</span>
+<span class="font-label-md text-label-md font-bold">خدمات الشركات والأعمال</span>
+</div>
+<h3 class="font-headline-md text-headline-md font-bold text-surface-bright">قاعة "الفيحاء" للاجتماعات وورش العمل</h3>
+<p class="font-body-sm text-body-sm text-on-primary-container">
+        مجهزة بالكامل لاستضافة اجتماعات مجالس الإدارة، ورش العمل التدريبية، والندوات المتخصصة. سعة تصل إلى 35 شخصاً مع خيارات استراحة القهوة والضيافة الشامية الفاخرة وربط مرئي فائق الثبات.
+      </p>
+<div class="grid grid-cols-2 gap-2 my-1">
+<div class="p-2 rounded bg-primary/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-container text-[18px]">tv</span>
+<span class="font-label-sm text-label-sm">شاشة عرض تفاعلية 85"</span>
+</div>
+<div class="p-2 rounded bg-primary/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-container text-[18px]">group</span>
+<span class="font-label-sm text-label-sm">سعة حتى 35 شخص</span>
+</div>
+</div>
+<a class="w-full mt-2 py-3 bg-secondary-container text-on-secondary-fixed rounded-lg font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow hover:bg-secondary-fixed transition-colors" href="https://wa.me/96311334455?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AD%D8%AC%D8%B2%20%D9%82%D8%A7%D8%B9%D8%A9%20%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D8%A7%D8%AA">
+<span class="material-symbols-outlined text-[18px]">call</span>
+<span>استفسر عن حجز قاعة اجتماعات</span>
+</a>
+</div>
+</section>
+<!-- 7. آراء النزلاء والتقييمات الموثوقة (Guest Testimonials) -->
+<section class="px-margin-mobile pb-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[18px]">sentiment_satisfied</span>
+<span class="font-label-md text-label-md uppercase tracking-wider">تجارب حقيقية</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface font-bold">ماذا يقول ضيوفنا الكرام؟</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">شهادات نعتز بها من عائلات ونزلاء رجال أعمال تشرفنا بخدمتهم</p>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- تقييم 1 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-secondary-container/50 text-secondary flex items-center justify-center font-bold">
+              م
+            </div>
+<div>
+<span class="font-label-lg text-label-lg text-on-surface block font-bold">م. عماد الشريف</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">إقامة عائلية - أسبوعان</span>
+</div>
+</div>
+<div class="flex text-secondary text-sm">
+            ★★★★★
+          </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          "أهم ما ميز إقامتنا مع الأطفال هو الهدوء التام والكهرباء والتكييف المستمر بلا أي انقطاع. النظافة استثنائية وطاقم العمل قمة في الأدب وحسن الضيافة الشامية. الجناح المتصل كان مريحاً جداً لعائلتي."
+        </p>
+</div>
+<!-- تقييم 2 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-secondary-container/50 text-secondary flex items-center justify-center font-bold">
+              د
+            </div>
+<div>
+<span class="font-label-lg text-label-lg text-on-surface block font-bold">د. طارق المنصور</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">رحلة عمل ومؤتمر طبي</span>
+</div>
+</div>
+<div class="flex text-secondary text-sm">
+            ★★★★★
+          </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          "إنترنت الفايبر سريع جداً ومستقر، ومكتب العمل في الغرفة ممتاز لمتابعة الاجتماعات المرئية. موقع الفندق استراتيجي وآمن ومواقف السيارات مراقبة بشكل منظم. سأعتمد قصر الياسمين دائماً في زياراتي القادمة."
+        </p>
+</div>
+<!-- تقييم 3 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-secondary-container/50 text-secondary flex items-center justify-center font-bold">
+              أ
+            </div>
+<div>
+<span class="font-label-lg text-label-lg text-on-surface block font-bold">أبو خالد الغامدي</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">زائر من الخليج العربي</span>
+</div>
+</div>
+<div class="flex text-secondary text-sm">
+            ★★★★★
+          </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          "أجواء الفندق المعمارية تأخذ العقل بنوافيرها ورخامها الفخم. إفطار شامي بلدي لذيذ وطازج يومياً، واحترام خصوصية العائلة كان أولوية قصوى. بارك الله في جهود الإدارة."
+        </p>
+</div>
+</div>
+</section>
+<!-- 8. الموقع وسهولة الوصول ومعلومات التواصل (Location & Direct Contacts) -->
+<section class="px-margin-mobile pb-space-lg flex flex-col gap-space-md">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center gap-2 text-secondary">
+<span class="material-symbols-outlined text-[22px]">location_on</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">الموقع وسهولة الوصول</h3>
+</div>
+<!-- عنصر الخريطة التفاعلي المعتمد -->
+<div class="w-full h-44 bg-cover bg-center rounded-lg shadow-inner flex items-end p-space-xs" data-location="Damascus, Syria" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuARwwc2i_A44tTFuuJOOzTM3AZIb9vH6WKARRdtfyasTc3GMq2iEbsFFTIb4H2m6EzijABUN0uSlPmtKWspaZihAX7EpEhIbHJjJe0_vrXFuDAaL7uowJycXHWt4uabwJsGZm_xlWQiOOeSm6MyfBvYHL8aZ-DuTlnlLhZ7eMBx4QWsiW_NQGRTHYcCcsBxvEgnf0oUdEE7Z5FDKSHUxRTJqOAGnqFT0P1dRtKOaQ')">
+<div class="bg-surface-container-lowest/95 backdrop-blur-sm p-2 rounded shadow-sm w-full flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[18px]">pin_drop</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">دمشق - منطقة المزرعة الهادئة</span>
+</div>
+<a class="px-2 py-1 bg-primary text-on-primary rounded text-label-sm font-label-sm" href="https://maps.google.com" target="_blank">فتح الخريطة</a>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs font-body-sm text-body-sm text-on-surface">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">place</span>
+<span><strong>العنوان:</strong> دمشق - منطقة المزرعة، بالقرب من ساحة الأمويين والحديقة البيئية، شارع سكني هادئ وراقٍ.</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0">schedule</span>
+<span><strong>مواعيد الفندق:</strong> تسجيل الوصول (2:00 ظهراً) • تسجيل المغادرة (12:00 ظهراً)</span>
+</div>
+</div>
+<!-- خيارات الدفع المتاحة -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm text-secondary font-bold">طرق وخيارات الدفع المعتمدة:</span>
+<div class="flex flex-wrap gap-2 text-on-surface font-label-sm text-label-sm">
+<span class="px-2 py-1 rounded bg-surface-container-lowest shadow-xs">نقداً (كاش) بالليرة السورية</span>
+<span class="px-2 py-1 rounded bg-surface-container-lowest shadow-xs">العملات المعتمدة قانونياً</span>
+<span class="px-2 py-1 rounded bg-surface-container-lowest shadow-xs">سيريتل كاش</span>
+<span class="px-2 py-1 rounded bg-surface-container-lowest shadow-xs">التطبيقات والحسابات البنكية</span>
+</div>
+</div>
+<!-- أرقام الاتصال المباشرة -->
+<div class="grid grid-cols-2 gap-space-xs pt-1">
+<a class="py-2.5 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors" href="tel:011334455">
+<span class="material-symbols-outlined text-[18px] text-secondary">phone_in_talk</span>
+<span>011-334455</span>
+</a>
+<a class="py-2.5 px-3 bg-on-tertiary-container hover:bg-on-tertiary-fixed-variant text-on-primary rounded-lg font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors" href="https://wa.me/96311334455">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span>واتساب الاستقبال</span>
+</a>
+</div>
+</div>
+</section>
+<!-- شريط ختامي رقيق وراقي -->
+<footer class="w-full py-space-md text-center text-on-surface-variant font-label-sm text-label-sm">
+<div class="flex items-center justify-center gap-1 mb-1 text-secondary">
+<span class="material-symbols-outlined text-[16px]">local_florist</span>
+<span>فندق قصر الياسمين • دمشق</span>
+</div>
+<p>أهلاً بكم في داركم الدمشقية العامرة • جميع الحقوق محفوظة</p>
+</footer>
+</div>
+<!-- منطق جافاسكريبت نقي لتوليد رسائل الحجز التلقائية عبر واتساب -->
+<script>
+  function formatDate(dateStr) {
+    if (!dateStr) return 'غير محدد';
+    try {
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+      }
+      return dateStr;
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  function submitBooking() {
+    const checkIn = document.getElementById('checkInDate').value;
+    const checkOut = document.getElementById('checkOutDate').value;
+    const roomType = document.getElementById('roomType').value;
+    const guestCount = document.getElementById('guestCount').value;
+    const extraBed = document.getElementById('extraBedOption').checked ? 'نعم، أطلب سرير إضافي للأطفال' : 'لا أحتاج';
+
+    const message = `السلام عليكم ورحمة الله وبركاته،
+أود الاستفسار وتأكيد إمكانية الحجز المباشر في فندق قصر الياسمين دمشق:
+• تاريخ الوصول: ${formatDate(checkIn)}
+• تاريخ المغادرة: ${formatDate(checkOut)}
+• نوع الجناح / الغرفة: ${roomType}
+• عدد النزلاء: ${guestCount}
+• سرير إضافي: ${extraBed}
+
+يرجى إفادتي بالتوفر وتأكيد السعر النهائي مع الخصم العائلي. شكراً لكم.`;
+
+    const encoded = encodeURIComponent(message);
+    window.location.href = `https://wa.me/96311334455?text=${encoded}`;
+  }
+
+  function bookSpecificRoom(roomName) {
+    const message = `السلام عليكم ورحمة الله وبركاته،
+أود الاستفسار عن توفر وحجز: (${roomName}) في فندق قصر الياسمين - دمشق.
+يرجى إرسال التواريخ المتاحة وتأكيد الحجز فوراً عبر واتساب.`;
+
+    const encoded = encodeURIComponent(message);
+    window.location.href = `https://wa.me/96311334455?text=${encoded}`;
+  }
+
+  // ضبط التواريخ الافتراضية للوصول (اليوم) والمغادرة (بعد يومين)
+  (function initDates() {
+    const checkInInput = document.getElementById('checkInDate');
+    const checkOutInput = document.getElementById('checkOutDate');
+    if (checkInInput && checkOutInput) {
+      const today = new Date();
+      const inYear = today.getFullYear();
+      const inMonth = String(today.getMonth() + 1).padStart(2, '0');
+      const inDay = String(today.getDate()).padStart(2, '0');
+      checkInInput.value = `${inYear}-${inMonth}-${inDay}`;
+
+      const dayAfter = new Date(today);
+      dayAfter.setDate(dayAfter.getDate() + 2);
+      const outYear = dayAfter.getFullYear();
+      const outMonth = String(dayAfter.getMonth() + 1).padStart(2, '0');
+      const outDay = String(dayAfter.getDate()).padStart(2, '0');
+      checkOutInput.value = `${outYear}-${outMonth}-${outDay}`;
+    }
+  })();
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_24px_rgba(19,27,46,0.06)]" data-active-classes="text-secondary font-semibold"><div class="flex justify-around items-center h-20 px-space-xs"><a aria-current="page" class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] w-full transition-colors text-secondary font-semibold" data-path="al-raisiya" href="#"><span class="material-symbols-outlined text-[22px]">cottage</span><span class="font-label-sm text-label-sm mt-1">الرئيسية</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] w-full text-on-surface-variant transition-colors" data-path="al-ghuraf-wal-ajniha" href="#"><span class="material-symbols-outlined text-[22px]">bed</span><span class="font-label-sm text-label-sm mt-1">الأجنحة</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] w-full text-on-surface-variant transition-colors" data-path="al-marafiq-wal-khadamat" href="#"><span class="material-symbols-outlined text-[22px]">spa</span><span class="font-label-sm text-label-sm mt-1">المرافق</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] w-full text-on-surface-variant transition-colors" data-path="hajz-whatsapp" href="#"><span class="material-symbols-outlined text-[22px]">chat_bubble</span><span class="font-label-sm text-label-sm mt-1">حجز واتساب</span></a></div></nav></body></html>

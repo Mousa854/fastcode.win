@@ -1,0 +1,66 @@
+[
+  {
+    "id": "proj-mustaqbal-academy",
+    "title": "أكاديمية المستقبل — منصة تعليمية متكاملة",
+    "category": "مواقع شركات",
+    "description": "موقع مؤسسي متكامل يضم معرض ابتكارات الطلاب، المسارات الأكاديمية العالمية، وجولة تفاعلية في المرافق.",
+    "imageUrl": "/assets/aistudio/screen_67aeb02f.png",
+    "screens": [
+      {
+        "label": "معرض الابتكارات والمشاريع",
+        "src": "/assets/aistudio/screen_67aeb02f.png"
+      },
+      {
+        "label": "البرامج والمسارات الأكاديمية",
+        "src": "/assets/aistudio/screen_2_cf22ec1d.png"
+      },
+      {
+        "label": "المرافق والبيئة المدرسية",
+        "src": "/assets/aistudio/screen_1_b253e8a2.png"
+      }
+    ],
+    "demoUrl": "/projects/mustaqbal-academy",
+    "badge": "3 صفحات تفاعلية",
+    "createdAt": "2026-11-24T18:00:00.000Z"
+  },
+  {
+    "id": "proj-nextstore-ai",
+    "title": "متجر نكست الذكي — NextStore AI",
+    "category": "متاجر إلكترونية",
+    "description": "متجر إلكتروني فائق السرعة يدعم البحث الدلالي، التوصيات بالذكاء الاصطناعي، وبوابات الدفع الفوري.",
+    "imageUrl": "https://images.unsplash.com/photo-1557821552-17105176677c?w=900&auto=format&fit=crop&q=80",
+    "screens": [
+      {
+        "label": "الواجهة الرئيسية وسلة الشراء الفورية",
+        "src": "https://images.unsplash.com/photo-1557821552-17105176677c?w=1200&auto=format&fit=crop&q=80"
+      },
+      {
+        "label": "محرك التوصيات والبحث الذكي",
+        "src": "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=1200&auto=format&fit=crop&q=80"
+      }
+    ],
+    "demoUrl": "#contact",
+    "badge": "متجر 1:1 ذكي",
+    "createdAt": "2026-11-24T17:00:00.000Z"
+  },
+  {
+    "id": "proj-roaa-capital",
+    "title": "منصة رؤى المالية والمؤسسية — Roaa Capital",
+    "category": "مواقع شركات",
+    "description": "بوابة رقمية فاخرة لشركات الاستثمار والاستشارات المالية مع نظام حجز اجتماعات ومؤشرات نمو تفاعلية.",
+    "imageUrl": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&auto=format&fit=crop&q=80",
+    "screens": [
+      {
+        "label": "البوابة المؤسسية الفاخرة",
+        "src": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&auto=format&fit=crop&q=80"
+      },
+      {
+        "label": "لوحة التحليلات ودراسات الجدوى",
+        "src": "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&auto=format&fit=crop&q=80"
+      }
+    ],
+    "demoUrl": "#contact",
+    "badge": "موقع مؤسسي فاخر",
+    "createdAt": "2026-11-24T16:00:00.000Z"
+  }
+]

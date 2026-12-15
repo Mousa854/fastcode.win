@@ -1,0 +1,52 @@
+[
+  {
+    "id": "sub-101",
+    "createdAt": "2026-11-20T15:14:48.530Z",
+    "name": "المهندس طارق العلي",
+    "whatsappNumber": "+9630988776655",
+    "countryCode": "+963",
+    "phoneNumber": "0988776655",
+    "projectType": "عيادة ومجمع طبي",
+    "projectName": "مركز الشفاء التخصصي",
+    "socialLinks": {
+      "facebook": "https://facebook.com/alshifa.center",
+      "instagram": "https://instagram.com/alshifa.sy"
+    },
+    "requestType": "موقع وتطبيق معاً",
+    "projectDescription": "نحتاج منصة متكاملة لحجز المواعيد إلكترونياً مع عيادات الأطباء وإرسال تنبيهات واتساب تلقائية للمرضى مع لوحة تحكم سريعة لإدارة الكشوفات.",
+    "status": "جديد"
+  },
+  {
+    "id": "sub-102",
+    "createdAt": "2026-11-19T17:14:48.530Z",
+    "name": "سارة عبد الرحمن",
+    "whatsappNumber": "+9630944332211",
+    "countryCode": "+963",
+    "phoneNumber": "0944332211",
+    "projectType": "مطعم وكافيه عصري",
+    "projectName": "كافيه الياسمين الدمشقي",
+    "socialLinks": {
+      "instagram": "https://instagram.com/alyasmeen.cafe",
+      "telegram": "https://t.me/yasmeencafe"
+    },
+    "requestType": "موقع إنترنت",
+    "projectDescription": "تصميم منيو رقمي تفاعلي سريع بالباركود QR Code، مع إمكانية استعراض قائمة الأطعمة والمشروبات وتحديد الطاولة وإرسال الطلب لمطبخ الكافيه.",
+    "status": "قيد المتابعة"
+  },
+  {
+    "id": "sub-103",
+    "createdAt": "2026-11-18T17:14:48.530Z",
+    "name": "الأستاذ كنان مارديني",
+    "whatsappNumber": "+9630933557799",
+    "countryCode": "+963",
+    "phoneNumber": "0933557799",
+    "projectType": "مدرسة ومعهد تعليمي",
+    "projectName": "أكاديمية المستقبل الرقمية",
+    "socialLinks": {
+      "facebook": "https://facebook.com/future.academy.sy"
+    },
+    "requestType": "تطبيق جوال",
+    "projectDescription": "تطبيق جوال تفاعلي لأولياء الأمور والطلاب لمتابعة الدروس والوظائف وجدول الحصص مع بوابة دفع واستقبال إشعارات عاجلة.",
+    "status": "جديد"
+  }
+]

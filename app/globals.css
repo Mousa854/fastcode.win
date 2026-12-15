@@ -1,0 +1,748 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0a0a0a;
+  --color-border: rgba(255, 255, 255, 0.1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* مساحة أمان علوية لضمان عدم حجب أي نص أو عنوان بواسطة شريط التنقل العلوي الثابت */
+    scroll-padding-top: 6.5rem;
+    direction: rtl;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: 7.5rem;
+    }
+  }
+
+  /* مسافة أمان لجميع الأقسام ذات المعرّفات لتجنب تداخل الهيدر العائم مع النصوص */
+  section[id],
+  div[id] {
+    scroll-margin-top: 6.5rem;
+  }
+
+  @media (min-width: 768px) {
+    section[id],
+    div[id] {
+      scroll-margin-top: 7.5rem;
+    }
+  }
+
+  body {
+    background-color: #0a0a0a;
+    color: #f3f4f6;
+    font-family: var(--font-tajawal), "Tajawal", system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: rgba(168, 85, 247, 0.3);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(168, 85, 247, 0.85);
+    outline-offset: 3px;
+  }
+}
+
+.font-kufi {
+  font-family: var(--font-kufi), "Noto Kufi Arabic", system-ui, sans-serif;
+}
+
+.font-tajawal,
+.font-cairo,
+.font-subtext {
+  font-family: var(--font-tajawal), "Tajawal", system-ui, sans-serif;
+}
+
+/* تحسين تباعد حروف الكلمات العريضة والمغمقة (Letter-spacing: 0.06em) لتصبح أوضح وأكثر جمالاً */
+b,
+strong,
+.font-bold,
+.font-extrabold,
+.font-black {
+  letter-spacing: 0.06em;
+}
+
+.mustaqbal-scope b,
+.mustaqbal-scope strong,
+.mustaqbal-scope .font-bold,
+.mustaqbal-scope .font-extrabold,
+.mustaqbal-scope .font-black {
+  letter-spacing: normal;
+}
+
+/* شريط تمرير رقيق */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Glass & Glow utilities */
+.glass-panel {
+  background: rgba(18, 18, 20, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-hover:hover {
+  border-color: rgba(168, 85, 247, 0.35);
+  box-shadow: 0 0 25px -5px rgba(168, 85, 247, 0.15),
+    0 0 15px -5px rgba(6, 182, 212, 0.1);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============================================================
+   Skeleton Shimmer Wave Loading (YouTube-style Light Shimmer)
+   ============================================================ */
+@keyframes skeletonShimmerWave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: #eef2f6;
+  background-image: linear-gradient(
+    90deg,
+    #eef2f6 0%,
+    #e2e8f0 22%,
+    #ffffff 45%,
+    #e2e8f0 68%,
+    #eef2f6 100%
+  );
+  background-size: 250% 100%;
+  animation: skeletonShimmerWave 1.45s ease-in-out infinite;
+}
+
+.skeleton-shimmer-dark {
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.12) 25%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.12) 75%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  background-size: 250% 100%;
+  animation: skeletonShimmerWave 1.45s ease-in-out infinite;
+}
+
+/* ============================================================
+   Magic UI — keyframes & utilities
+   ============================================================ */
+
+/* AuroraText */
+@keyframes aurora {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+.animate-aurora {
+  animation: aurora 10s ease-in-out infinite;
+}
+
+/* AnimatedShinyText */
+@keyframes shiny-text {
+  0%,
+  90%,
+  100% {
+    background-position: calc(-100% - var(--shiny-width)) 0;
+  }
+  30%,
+  60% {
+    background-position: calc(100% + var(--shiny-width)) 0;
+  }
+}
+.animate-shiny-text {
+  animation: shiny-text 8s infinite;
+}
+
+/* Marquee */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
+.animate-marquee {
+  animation: marquee var(--duration) linear infinite;
+}
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration) linear infinite;
+}
+
+/* Meteors */
+@keyframes meteor {
+  0% {
+    transform: rotate(var(--angle)) translateX(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateX(-500px);
+    opacity: 0;
+  }
+}
+.animate-meteor {
+  animation: meteor 5s linear infinite;
+}
+
+/* OrbitingCircles */
+@keyframes orbit {
+  0% {
+    transform: rotate(calc(var(--angle) * 1deg))
+      translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg));
+  }
+  100% {
+    transform: rotate(calc(var(--angle) * 1deg + 360deg))
+      translateY(calc(var(--radius) * 1px))
+      rotate(calc((var(--angle) * -1deg) - 360deg));
+  }
+}
+.animate-orbit {
+  animation: orbit calc(var(--duration) * 1s) linear infinite;
+}
+
+/* توهج ناعم للأزرار */
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.32),
+      0 0 24px -8px rgba(34, 211, 238, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(168, 85, 247, 0),
+      0 0 42px -6px rgba(34, 211, 238, 0.55);
+  }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 3.2s ease-in-out infinite;
+}
+
+/* بطاقات عائمة */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* ============================================================
+   Glassmorphism Color-Waving Cards — Keyframes & Glows
+   ============================================================ */
+@keyframes card-color-wave {
+  0% {
+    background-position: 0% 25%;
+  }
+  50% {
+    background-position: 100% 75%;
+  }
+  100% {
+    background-position: 0% 25%;
+  }
+}
+
+@keyframes card-liquid-wave {
+  0%,
+  100% {
+    transform: translate3d(-12%, -8%, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(14%, 6%, 0) scale(1.14) rotate(120deg);
+  }
+  66% {
+    transform: translate3d(-6%, 12%, 0) scale(0.94) rotate(240deg);
+  }
+}
+
+@keyframes card-float-wave {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.glass-wave-card-float {
+  animation: card-float-wave 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.glass-wave-card-float:hover,
+.glass-wave-card-float:active {
+  animation-play-state: paused;
+}
+
+.glass-wave-border {
+  background-size: 300% 300%;
+  animation: card-color-wave 9s linear infinite;
+}
+
+.glass-wave-liquid {
+  animation: card-liquid-wave 11s ease-in-out infinite,
+    card-color-wave 10s linear infinite;
+  will-change: transform, filter;
+}
+
+.glass-marquee-card {
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.8),
+    0 0 26px -10px rgba(var(--card-glow-rgb, 34, 211, 238), 0.35);
+}
+
+.glass-marquee-card:hover,
+.glass-marquee-card:active {
+  box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.9),
+    0 0 38px -4px rgba(var(--card-glow-rgb, 34, 211, 238), 0.65);
+}
+
+.glass-marquee-card:hover .glass-card-glow-text,
+.glass-marquee-card:active .glass-card-glow-text {
+  text-shadow: 0 0 16px rgba(var(--card-glow-rgb, 34, 211, 238), 0.9);
+}
+
+.glass-marquee-card:hover .glass-card-glow-title,
+.glass-marquee-card:active .glass-card-glow-title {
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.6),
+    0 0 28px rgba(var(--card-glow-rgb, 34, 211, 238), 0.5);
+}
+
+/* ============================================================
+   Futuristic Neon Laser Trails — Keyframes & Pulsing
+   ============================================================ */
+@keyframes laserFlow {
+  0% {
+    stroke-dashoffset: 1600;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes laserFlowReverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1600;
+  }
+}
+
+/* ============================================================
+   تأثيرات العنوان الرئيسي والبار الأفقي (Neon Fast Flow & Mobile Beam)
+   ============================================================ */
+@keyframes neonStreamFast {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+.animate-neon-stream-fast {
+  background-size: 220% auto;
+  animation: neonStreamFast 2.2s ease-in-out infinite;
+}
+
+@keyframes beamHorizontal {
+  0% {
+    left: -40%;
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0.6;
+  }
+}
+@keyframes beamHorizontalReverse {
+  0% {
+    left: 100%;
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    left: -40%;
+    opacity: 0.6;
+  }
+}
+.animate-neon-beam-horizontal {
+  animation: beamHorizontal 2.8s ease-in-out infinite;
+}
+.animate-neon-beam-horizontal-reverse {
+  animation: beamHorizontalReverse 3.2s ease-in-out infinite;
+}
+
+/* حركة الشعاع الملون المتموج (Wave Laser Beam) */
+@keyframes laserWaveTravel {
+  0% {
+    stroke-dashoffset: 340;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes laserWaveTravelReverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 340;
+  }
+}
+.animate-laser-wave {
+  stroke-dasharray: 105 235;
+  animation: laserWaveTravel 2.5s linear infinite;
+}
+.animate-laser-wave-reverse {
+  stroke-dasharray: 105 235;
+  animation: laserWaveTravelReverse 2.5s linear infinite;
+}
+.animate-laser-wave-core {
+  stroke-dasharray: 55 285;
+  animation: laserWaveTravel 2.5s linear infinite;
+}
+.animate-laser-wave-core-reverse {
+  stroke-dasharray: 55 285;
+  animation: laserWaveTravelReverse 2.5s linear infinite;
+}
+
+/* حركة الشعاع الملون المتعرج الزجزاجي (Zigzag Laser Beam) أسفل زر الطلب */
+@keyframes laserZigzagTravel {
+  0% {
+    stroke-dashoffset: 400;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes laserZigzagTravelReverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 400;
+  }
+}
+.animate-laser-zigzag {
+  stroke-dasharray: 125 275;
+  animation: laserZigzagTravel 2.2s linear infinite;
+}
+.animate-laser-zigzag-reverse {
+  stroke-dasharray: 125 275;
+  animation: laserZigzagTravelReverse 2.2s linear infinite;
+}
+.animate-laser-zigzag-core {
+  stroke-dasharray: 65 335;
+  animation: laserZigzagTravel 2.2s linear infinite;
+}
+.animate-laser-zigzag-core-reverse {
+  stroke-dasharray: 65 335;
+  animation: laserZigzagTravelReverse 2.2s linear infinite;
+}
+
+/* ============================================================
+   منظومة أشعة الليزر النيونية الهادئة والموزعة معمارياً (Slow & Cinematic Laser Hierarchy)
+   90% سرعات بطيئة وبطيئة جداً (18s - 28s)، مع نبضات متوسطة (12s) ولمسة سريعة نادرة (6.5s)
+   ============================================================ */
+
+/* 1. إطار الأورا المحيط بالقسم بالكامل (Grand Perimeter Laser Frame) */
+@keyframes perimeterLaserCycle {
+  0% {
+    stroke-dashoffset: 3600;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes perimeterLaserCycleReverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 3600;
+  }
+}
+
+.animate-perimeter-laser-slow {
+  stroke-dasharray: 600 3000;
+  animation: perimeterLaserCycle 24s ease-in-out infinite;
+}
+.animate-perimeter-laser-counterslow {
+  stroke-dasharray: 480 3120;
+  animation: perimeterLaserCycleReverse 28s ease-in-out infinite;
+}
+.animate-perimeter-laser-core {
+  stroke-dasharray: 200 3400;
+  animation: perimeterLaserCycle 20s ease-in-out infinite;
+}
+
+/* 2. الشعاع التوافقي الأوسط المنساب بين الكروت (Center Harmonic Laser Stream) */
+@keyframes centerWaveFlow {
+  0% {
+    stroke-dashoffset: 1800;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes centerWaveFlowReverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1800;
+  }
+}
+
+/* بطيء جداً وبطيء (90% من التيار) */
+.animate-center-laser-slow {
+  stroke-dasharray: 380 1420;
+  animation: centerWaveFlow 18s ease-in-out infinite;
+}
+.animate-center-laser-counterslow {
+  stroke-dasharray: 320 1480;
+  animation: centerWaveFlowReverse 24s ease-in-out infinite;
+}
+
+/* سرعة وسط (8% من التأثير) */
+.animate-center-laser-accent {
+  stroke-dasharray: 180 1620;
+  animation: centerWaveFlow 12s ease-in-out infinite;
+}
+
+/* لمسة سريعة نادرة وأنيقة (2% فقط) */
+.animate-center-laser-spark {
+  stroke-dasharray: 60 1740;
+  animation: centerWaveFlowReverse 6.5s ease-in-out infinite;
+}
+
+/* 3. تنفس وهدوء الهالات الإشعاعية (Cinematic Laser Breathing) */
+@keyframes laserGlowBreath {
+  0%, 100% {
+    opacity: 0.14;
+    filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.25));
+  }
+  50% {
+    opacity: 0.36;
+    filter: drop-shadow(0 0 24px rgba(0, 240, 255, 0.45));
+  }
+}
+.animate-laser-breath-slow {
+  animation: laserGlowBreath 16s ease-in-out infinite alternate;
+}
+
+/* ============================================================
+   تحسين عرض البوكسات على الجوال فقط (Mobile Cards < 768px)
+   ============================================================ */
+@media (max-width: 767px) {
+  /* ضبط هوامش وحشوات البوكسات على شاشات الجوال لراحة العين وتجنب التلاصق مع شريط التنقل */
+  .glass-marquee-card {
+    padding: 10px 13px !important;
+    min-height: auto !important;
+    overflow: hidden !important;
+    max-width: 100% !important;
+  }
+
+  .mission-card {
+    padding: 0 !important;
+    min-height: auto !important;
+    overflow: hidden !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    max-width: 100% !important;
+  }
+
+  .mission-article-card {
+    padding: 12px 14px !important;
+    min-height: auto !important;
+    overflow: hidden !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    max-width: 100% !important;
+  }
+
+  .contact-form-card {
+    padding: 16px !important;
+    min-height: auto !important;
+    overflow: hidden !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    max-width: 100% !important;
+  }
+
+  /* تصغير حجم الخطوط والأيقونات داخل البوكسات على الجوال */
+  .glass-marquee-card .glass-card-glow-title {
+    font-size: 1.1rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .glass-marquee-card p,
+  .mission-card p,
+  .mission-article-card p {
+    font-size: 0.75rem !important;
+    line-height: 1.5 !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .mission-card h3,
+  .mission-article-card h3 {
+    font-size: 0.95rem !important;
+  }
+
+  .mission-card svg,
+  .mission-article-card svg {
+    max-width: 18px !important;
+    max-height: 18px !important;
+  }
+
+  /* منع خروج الأزرار أو العناصر عن حدود البوكسات */
+  .mission-card button,
+  .contact-form-card button,
+  .contact-form-card input,
+  .contact-form-card textarea,
+  .contact-form-card select {
+    max-width: 100% !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* ============================================================
+   تعديل خلفيات وإضاءات الجوال (Mobile Background Glows < 768px)
+   ============================================================ */
+@media (max-width: 767px) {
+  /* إزاحة وتصغير إضاءات الخلفية حتى تبتعد عن مسار النصوص وتكون خلف العناصر بشكل مريح للعين */
+  .hero-glow-top {
+    width: 240px !important;
+    height: 160px !important;
+    top: -30px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    filter: blur(65px) !important;
+    opacity: 0.12 !important;
+  }
+
+  .hero-glow-right {
+    width: 140px !important;
+    height: 140px !important;
+    right: -40px !important;
+    top: 5% !important;
+    filter: blur(55px) !important;
+    opacity: 0.08 !important;
+  }
+
+  .hero-glow-left {
+    width: 140px !important;
+    height: 140px !important;
+    left: -40px !important;
+    bottom: -10px !important;
+    filter: blur(55px) !important;
+    opacity: 0.08 !important;
+  }
+
+  .contact-ambient-glow {
+    width: 260px !important;
+    height: 120px !important;
+    bottom: -5px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    filter: blur(60px) !important;
+    opacity: 0.14 !important;
+  }
+}
+
+/* ============================================================
+   إمكانية الوصول: احترام تقليل الحركة
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-marquee,
+  .animate-marquee-vertical,
+  .animate-orbit,
+  .animate-meteor,
+  .animate-pulse-glow,
+  .animate-float,
+  .animate-aurora,
+  .animate-shiny-text,
+  .glass-wave-card-float,
+  .glass-wave-border,
+  .glass-wave-liquid {
+    animation: none !important;
+  }
+}
