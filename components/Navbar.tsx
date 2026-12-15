@@ -19,7 +19,6 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
-  const [imgError, setImgError] = useState(false);
   const logoClicksRef = useRef<number[]>([]);
 
   const registerLogoTap = (e: React.SyntheticEvent) => {
@@ -118,27 +117,15 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
             className="group flex shrink-0 items-center gap-2 select-none cursor-pointer"
             aria-label="Fast-Code"
           >
-            <div className="relative flex size-9 sm:size-11 shrink-0 items-center justify-center">
-              {/* شارة أنيقة وفورية تضمن عدم وجود أي فراغ أو وميض أو تأخير */}
-              <span
-                aria-hidden="true"
-                className="flex size-9 sm:size-10 items-center justify-center rounded-xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-cyan-500 font-kufi text-xs sm:text-sm font-extrabold text-white shadow-md shadow-purple-900/40 transition-transform duration-200 group-hover:scale-105 select-none"
-              >
-                FC
-              </span>
-              {!imgError && (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src="/assets/fastcode-logo.png"
-                  alt="شعار Fast-Code"
-                  width={877}
-                  height={845}
-                  decoding="async"
-                  onError={() => setImgError(true)}
-                  className="absolute inset-0 size-full object-contain drop-shadow-[0_4px_12px_rgba(30,64,175,0.4)] transition-transform duration-200 group-hover:scale-105"
-                />
-              )}
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/fastcode-logo.png"
+              alt="شعار Fast-Code"
+              width={877}
+              height={845}
+              decoding="async"
+              className="h-11 sm:h-13 w-auto shrink-0 object-contain transition-transform duration-200 group-hover:scale-105"
+            />
             <span className="flex shrink-0 flex-col leading-none">
               <span className="whitespace-nowrap font-kufi text-sm sm:text-base font-bold tracking-tight text-white">
                 Fast-Code
