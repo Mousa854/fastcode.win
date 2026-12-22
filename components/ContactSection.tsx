@@ -28,8 +28,6 @@ import { MagicCard } from '@/components/magic/magic-card';
 import { ContactSectionSkeleton } from '@/components/SectionSkeletons';
 import { ProjectSubmission } from '@/lib/submissions';
 import { compressImageToDataUrl } from '@/lib/image';
-import { db } from '@/lib/firebase';
-import { doc, setDoc } from 'firebase/firestore';
 
 export const OWNER_WHATSAPP_NUMBER = '963953583220';
 export const OWNER_WHATSAPP_URL = 'https://wa.me/963953583220?s=t';
@@ -326,7 +324,11 @@ export default function ContactSection({
       }
 
       try {
-        await setDoc(doc(db, 'submissions', subId), firestorePayload);
+        const [{ getClientDb }, { doc, setDoc }] = await Promise.all([
+          import('@/lib/firebase'),
+          import('firebase/firestore'),
+        ]);
+        await setDoc(doc(getClientDb(), 'submissions', subId), firestorePayload);
         firestoreSaved = true;
       } catch (firestoreErr) {
         console.warn('Firestore direct write notice:', firestoreErr);

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ProjectSubmission } from '@/lib/submissions';
 import { exportOrderToPdf, exportAllToExcel, saveToGoogleDrive } from '@/lib/exportUtils';
-import { db } from '@/lib/firebase';
+import { getClientDb } from '@/lib/firebase';
 import {
   collection,
   doc,
@@ -203,7 +203,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         const firestoreRows: ProjectSubmission[] = [];
         try {
           const snap = await getDocs(
-            query(collection(db, 'submissions'), orderBy('createdAt', 'desc'), limit(100)),
+            query(collection(getClientDb(), 'submissions'), orderBy('createdAt', 'desc'), limit(100)),
           );
           snap.forEach((d) => {
             firestoreRows.push({ ...(d.data() as ProjectSubmission), id: d.id });
@@ -279,7 +279,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     let unsubscribe: (() => void) | null = null;
     try {
       const submissionsQuery = query(
-        collection(db, 'submissions'),
+        collection(getClientDb(), 'submissions'),
         orderBy('createdAt', 'desc'),
         limit(100),
       );
@@ -375,7 +375,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     try {
       // 1. Delete directly from Cloud Firestore
       try {
-        await deleteDoc(doc(db, 'submissions', id));
+        await deleteDoc(doc(getClientDb(), 'submissions', id));
         deletedFromRemote = true;
       } catch (firestoreErr) {
         console.warn('Firestore delete notice:', firestoreErr);
@@ -426,7 +426,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     // 1. Gather all documents directly from Cloud Firestore
     try {
       const snap = await getDocs(
-        query(collection(db, 'submissions'), orderBy('createdAt', 'desc')),
+        query(collection(getClientDb(), 'submissions'), orderBy('createdAt', 'desc')),
       );
       snap.forEach((d) => {
         if (!seenIds.has(d.id)) {
