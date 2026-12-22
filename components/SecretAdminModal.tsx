@@ -15,9 +15,7 @@ import {
   ExternalLink,
   ShieldAlert,
   CheckCircle2,
-  Sparkles,
   LogOut,
-  ImageIcon,
 } from 'lucide-react';
 import { ProjectSubmission } from '@/lib/submissions';
 import { exportOrderToPdf, exportAllToExcel, saveToGoogleDrive } from '@/lib/exportUtils';
@@ -42,11 +40,52 @@ const ADMIN_PASSCODE = 'hanbali2005';
 const SESSION_AUTH_KEY = 'fastcode_admin_authed';
 const PAGE_LIMIT = 20;
 
+type TypeFilter = 'all' | 'موقع إنترنت' | 'تطبيق جوال' | 'موقع وتطبيق معاً';
+
 interface SubmissionCounts {
   all: number;
   website: number;
   mobile: number;
   both: number;
+}
+
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i;
+const SAFE_AUDIO_DATA_URL_RE = /^data:audio\/[a-z0-9.+-]+(?:;codecs=[^;]+)?;base64,/i;
+
+function isSafeImageDataUrl(value?: string): value is string {
+  return typeof value === 'string' && SAFE_IMAGE_DATA_URL_RE.test(value.trim());
+}
+
+function isSafeAudioDataUrl(value?: string): value is string {
+  return typeof value === 'string' && SAFE_AUDIO_DATA_URL_RE.test(value.trim());
+}
+
+function computeCounts(rows: ProjectSubmission[]): SubmissionCounts {
+  return {
+    all: rows.length,
+    website: rows.filter((s) => s.requestType === 'موقع إنترنت').length,
+    mobile: rows.filter((s) => s.requestType === 'تطبيق جوال').length,
+    both: rows.filter((s) => s.requestType === 'موقع وتطبيق معاً').length,
+  };
+}
+
+function filterSubmissions(
+  rows: ProjectSubmission[],
+  search: string,
+  type: TypeFilter,
+): ProjectSubmission[] {
+  const qLower = search.toLowerCase().trim();
+  return rows.filter((sub) => {
+    const matchesType = !type || type === 'all' || sub.requestType === type;
+    if (!matchesType) return false;
+    if (!qLower) return true;
+    return (
+      sub.name?.toLowerCase().includes(qLower) ||
+      sub.whatsappNumber?.toLowerCase().includes(qLower) ||
+      (sub.projectName || '').toLowerCase().includes(qLower) ||
+      (sub.projectType || '').toLowerCase().includes(qLower)
+    );
+  });
 }
 
 function AdminLazyLogo({
@@ -92,7 +131,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const [isLoading, setIsLoading] = useState(false);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'موقع إنترنت' | 'تطبيق جوال' | 'موقع وتطبيق معاً'>('all');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -102,7 +141,11 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const [exportTarget, setExportTarget] = useState<'excel' | 'drive' | null>(null);
   const [selectedSubmission, setSelectedSubmission] = useState<ProjectSubmission | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
+  const [actionToast, setActionToast] = useState<{ msg: string; kind: 'success' | 'error' } | null>(
+    null,
+  );
+  const allMergedRowsRef = useRef<ProjectSubmission[]>([]);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const pageRef = useRef(page);
   const searchQueryRef = useRef(searchQuery);
@@ -121,6 +164,32 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   useEffect(() => {
     typeFilterRef.current = typeFilter;
   }, [typeFilter]);
+
+  const applyFilteredView = useCallback(
+    (rows: ProjectSubmission[], nextPage: number, nextQ: string, nextType: TypeFilter) => {
+      const sorted = [...rows].sort((a, b) => {
+        const aTime = new Date(a.createdAt).getTime() || 0;
+        const bTime = new Date(b.createdAt).getTime() || 0;
+        return bTime - aTime;
+      });
+      allMergedRowsRef.current = sorted;
+
+      const filtered = filterSubmissions(sorted, nextQ, nextType);
+      const totalPagesCount = Math.max(1, Math.ceil(filtered.length / PAGE_LIMIT));
+      const safePage = Math.min(Math.max(1, nextPage), totalPagesCount);
+      const start = (safePage - 1) * PAGE_LIMIT;
+      const paged = filtered.slice(start, start + PAGE_LIMIT);
+
+      setSubmissions(paged);
+      setTotal(filtered.length);
+      setHasMore(safePage * PAGE_LIMIT < filtered.length);
+      setCounts(computeCounts(sorted));
+      setPage(safePage);
+      setLoadError(null);
+      return filtered;
+    },
+    [],
+  );
 
   const fetchSubmissions = useCallback(
     async (
@@ -143,21 +212,18 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
           console.warn('Firestore fetch notice:', fErr);
         }
 
-        // 2. Fetch from local API endpoint
+        // 2. Fetch from local API endpoint (up to 100 recent entries)
         const typeParam = nextType === 'all' ? '' : nextType;
-        const url = `/api/submissions?page=${nextPage}&limit=${PAGE_LIMIT}&q=${encodeURIComponent(nextQ)}&type=${encodeURIComponent(typeParam)}`;
-        const res = await fetch(url);
+        const url = `/api/submissions?page=1&limit=50&q=${encodeURIComponent(nextQ)}&type=${encodeURIComponent(typeParam)}`;
         let serverRows: ProjectSubmission[] = [];
-        let serverCounts: SubmissionCounts | null = null;
-        let serverTotal = 0;
-        let serverHasMore = false;
-
-        if (res.ok) {
-          const data = await res.json();
-          serverRows = Array.isArray(data.submissions) ? data.submissions : [];
-          serverCounts = data.counts ?? null;
-          serverTotal = typeof data.total === 'number' ? data.total : serverRows.length;
-          serverHasMore = Boolean(data.hasMore);
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            serverRows = Array.isArray(data.submissions) ? data.submissions : [];
+          }
+        } catch (apiErr) {
+          console.warn('API fetch notice:', apiErr);
         }
 
         // 3. Merge & Deduplicate (Firestore items take precedence)
@@ -171,44 +237,8 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
           }
         }
 
-        let mergedRows = Array.from(combinedMap.values());
-
-        // Sort descending by date
-        mergedRows.sort((a, b) => {
-          const aTime = new Date(a.createdAt).getTime() || 0;
-          const bTime = new Date(b.createdAt).getTime() || 0;
-          return bTime - aTime;
-        });
-
-        // Filter by search query and type
-        const qLower = nextQ.toLowerCase().trim();
-        const filtered = mergedRows.filter((sub) => {
-          const matchesType = !nextType || nextType === 'all' || sub.requestType === nextType;
-          if (!matchesType) return false;
-          if (!qLower) return true;
-          return (
-            sub.name?.toLowerCase().includes(qLower) ||
-            sub.whatsappNumber?.toLowerCase().includes(qLower) ||
-            (sub.projectName || '').toLowerCase().includes(qLower) ||
-            (sub.projectType || '').toLowerCase().includes(qLower)
-          );
-        });
-
         lastFetchedFilterRef.current = { q: nextQ, type: nextType };
-        setSubmissions(filtered);
-        setTotal(filtered.length);
-        setHasMore(serverHasMore);
-        setCounts(
-          serverCounts || {
-            all: mergedRows.length,
-            website: mergedRows.filter((s) => s.requestType === 'موقع إنترنت').length,
-            mobile: mergedRows.filter((s) => s.requestType === 'تطبيق جوال').length,
-            both: mergedRows.filter((s) => s.requestType === 'موقع وتطبيق معاً').length,
-          },
-        );
-        setPage(nextPage);
-        setLoadError(null);
-        return filtered;
+        return applyFilteredView(Array.from(combinedMap.values()), nextPage, nextQ, nextType);
       } catch (err) {
         console.error('Error fetching submissions:', err);
         setLoadError('تعذر تحميل الطلبات. تحقق من الاتصال وحاول مرة أخرى.');
@@ -217,7 +247,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         setIsLoading(false);
       }
     },
-    [],
+    [applyFilteredView],
   );
 
   // Check existing session on mount/open
@@ -243,10 +273,10 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   // Real-time Firestore sync listener: instantly receives submissions worldwide in seconds
   useEffect(() => {
     if (!isOpen || !isAuthenticated) {
-      setIsLiveConnected(false);
       return;
     }
 
+    let unsubscribe: (() => void) | null = null;
     try {
       const submissionsQuery = query(
         collection(db, 'submissions'),
@@ -254,7 +284,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         limit(100),
       );
 
-      const unsubscribe = onSnapshot(
+      unsubscribe = onSnapshot(
         submissionsQuery,
         (snapshot) => {
           setIsLiveConnected(true);
@@ -267,48 +297,27 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
             });
           });
 
-          if (liveDocs.length > 0) {
-            const curQ = searchQueryRef.current.toLowerCase().trim();
-            const curType = typeFilterRef.current;
-
-            const filtered = liveDocs.filter((sub) => {
-              const matchesType = !curType || curType === 'all' || sub.requestType === curType;
-              if (!matchesType) return false;
-              if (!curQ) return true;
-              return (
-                sub.name?.toLowerCase().includes(curQ) ||
-                sub.whatsappNumber?.toLowerCase().includes(curQ) ||
-                (sub.projectName || '').toLowerCase().includes(curQ) ||
-                (sub.projectType || '').toLowerCase().includes(curQ)
-              );
-            });
-
-            setSubmissions(filtered);
-            setTotal(filtered.length);
-            setCounts({
-              all: liveDocs.length,
-              website: liveDocs.filter((s) => s.requestType === 'موقع إنترنت').length,
-              mobile: liveDocs.filter((s) => s.requestType === 'تطبيق جوال').length,
-              both: liveDocs.filter((s) => s.requestType === 'موقع وتطبيق معاً').length,
-            });
-            setLoadError(null);
-          } else {
-            fetchSubmissions(1, searchQueryRef.current, typeFilterRef.current);
-          }
+          applyFilteredView(
+            liveDocs,
+            pageRef.current,
+            searchQueryRef.current,
+            typeFilterRef.current,
+          );
         },
         (err) => {
           console.warn('Firestore subscription notice, falling back to API:', err);
           setIsLiveConnected(false);
-          fetchSubmissions(1, searchQueryRef.current, typeFilterRef.current);
+          fetchSubmissions(pageRef.current, searchQueryRef.current, typeFilterRef.current);
         },
       );
-
-      return () => unsubscribe();
     } catch (err) {
       console.warn('Firestore listener setup notice:', err);
-      setIsLiveConnected(false);
     }
-  }, [isOpen, isAuthenticated, fetchSubmissions]);
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, [isOpen, isAuthenticated, applyFilteredView, fetchSubmissions]);
 
   // Debounced server-side search & filter (300ms)
   useEffect(() => {
@@ -346,23 +355,40 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const handleLogout = () => {
     sessionStorage.removeItem(SESSION_AUTH_KEY);
     setIsAuthenticated(false);
+    setIsLiveConnected(false);
     setPasscode('');
   };
 
+  const triggerToast = (msg: string, kind: 'success' | 'error' = 'success') => {
+    setActionToast({ msg, kind });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setActionToast(null), 3500);
+  };
+
+  const triggerSuccessToast = (msg: string) => triggerToast(msg, 'success');
+
   const handleDelete = async (id: string) => {
     if (!confirm('هل أنت متأكد من حذف هذا الطلب نهائياً؟')) return;
+
+    let deletedFromRemote = false;
 
     try {
       // 1. Delete directly from Cloud Firestore
       try {
         await deleteDoc(doc(db, 'submissions', id));
+        deletedFromRemote = true;
       } catch (firestoreErr) {
         console.warn('Firestore delete notice:', firestoreErr);
       }
 
       // 2. Delete from local API
       try {
-        await fetch(`/api/submissions?id=${id}`, { method: 'DELETE' });
+        const apiRes = await fetch(`/api/submissions?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        if (apiRes.ok) {
+          deletedFromRemote = true;
+        }
       } catch (apiErr) {
         console.warn('API delete notice:', apiErr);
       }
@@ -379,16 +405,18 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         // ignore
       }
 
-      setSubmissions((prev) => prev.filter((s) => s.id !== id));
+      if (!deletedFromRemote) {
+        triggerToast('تعذر حذف الطلب من الخادم. يرجى التحقق من الاتصال والمحاولة مجدداً.', 'error');
+        return;
+      }
+
+      const remainingMerged = allMergedRowsRef.current.filter((s) => s.id !== id);
+      applyFilteredView(remainingMerged, pageRef.current, searchQueryRef.current, typeFilterRef.current);
       triggerSuccessToast('تم حذف الطلب بنجاح من قاعدة البيانات.');
     } catch (err) {
       console.error('Error deleting submission:', err);
+      triggerToast('حدث خطأ أثناء حذف الطلب.', 'error');
     }
-  };
-
-  const triggerSuccessToast = (msg: string) => {
-    setActionSuccessMsg(msg);
-    setTimeout(() => setActionSuccessMsg(null), 3500);
   };
 
   const fetchAllSubmissionsForExport = async (): Promise<ProjectSubmission[]> => {
@@ -401,10 +429,9 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         query(collection(db, 'submissions'), orderBy('createdAt', 'desc')),
       );
       snap.forEach((d) => {
-        const item = d.data() as ProjectSubmission;
-        if (!seenIds.has(item.id)) {
-          seenIds.add(item.id);
-          allRows.push({ ...item, id: d.id });
+        if (!seenIds.has(d.id)) {
+          seenIds.add(d.id);
+          allRows.push({ ...(d.data() as ProjectSubmission), id: d.id });
         }
       });
     } catch (fErr) {
@@ -489,6 +516,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
+  const showLiveConnected = isOpen && isAuthenticated && isLiveConnected;
 
   if (!isOpen) return null;
 
@@ -519,10 +547,10 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
                   <span
                     className={`size-1.5 rounded-full ${
-                      isLiveConnected ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
+                      showLiveConnected ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
                     }`}
                   />
-                  <span>{isLiveConnected ? 'مزامنة سحابية فورية' : 'متصل'}</span>
+                  <span>{showLiveConnected ? 'مزامنة سحابية فورية' : 'متصل'}</span>
                 </span>
               </div>
               <p className="text-xs text-white/70">
@@ -554,10 +582,18 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         </div>
 
         {/* Action toast */}
-        {actionSuccessMsg && (
-          <div className="bg-emerald-600/90 text-white px-4 py-2.5 text-xs font-bold text-center flex items-center justify-center gap-2 animate-in fade-in slide-in-from-top-2">
-            <CheckCircle2 className="size-4" />
-            <span>{actionSuccessMsg}</span>
+        {actionToast && (
+          <div
+            className={`${
+              actionToast.kind === 'error' ? 'bg-rose-600/95' : 'bg-emerald-600/90'
+            } text-white px-4 py-2.5 text-xs font-bold text-center flex items-center justify-center gap-2 animate-in fade-in slide-in-from-top-2`}
+          >
+            {actionToast.kind === 'error' ? (
+              <ShieldAlert className="size-4" />
+            ) : (
+              <CheckCircle2 className="size-4" />
+            )}
+            <span>{actionToast.msg}</span>
           </div>
         )}
 
@@ -635,7 +671,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
                 <select
                   value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value as any)}
+                  onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
                   className="rounded-xl border border-white/10 bg-[#12121A] px-3.5 py-2.5 text-xs text-white focus:outline-none cursor-pointer"
                 >
                   <option value="all">جميع أنواع الطلبات ({counts?.all ?? total})</option>
@@ -806,7 +842,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
                           {/* 5. Logo */}
                           <td className="py-3 px-4">
-                            {sub.logoBase64 ? (
+                            {isSafeImageDataUrl(sub.logoBase64) ? (
                               <button
                                 onClick={() => setPreviewImage(sub.logoBase64!)}
                                 className="group/img relative flex size-9 items-center justify-center rounded-lg border border-white/20 bg-black/40 overflow-hidden cursor-pointer hover:border-cyan-400"
@@ -825,7 +861,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
                           {/* 6. Voice Recording */}
                           <td className="py-3 px-4">
-                            {sub.voiceAudioBase64 ? (
+                            {isSafeAudioDataUrl(sub.voiceAudioBase64) ? (
                               <div className="flex items-center gap-1.5">
                                 <audio
                                   src={sub.voiceAudioBase64}
@@ -888,7 +924,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => fetchSubmissions(page - 1, searchQuery, typeFilter)}
+                  onClick={() => applyFilteredView(allMergedRowsRef.current, page - 1, searchQuery, typeFilter)}
                   disabled={page <= 1 || isLoading}
                   className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
@@ -899,7 +935,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 </span>
                 <button
                   type="button"
-                  onClick={() => fetchSubmissions(page + 1, searchQuery, typeFilter)}
+                  onClick={() => applyFilteredView(allMergedRowsRef.current, page + 1, searchQuery, typeFilter)}
                   disabled={!hasMore || isLoading}
                   className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
@@ -957,6 +993,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 <a
                   href={getWhatsAppLink(selectedSubmission.whatsappNumber)}
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="text-emerald-400 font-bold underline"
                 >
                   {selectedSubmission.whatsappNumber}
@@ -987,7 +1024,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 </div>
               </div>
 
-              {selectedSubmission.voiceAudioBase64 && (
+              {isSafeAudioDataUrl(selectedSubmission.voiceAudioBase64) && (
                 <div>
                   <strong className="text-white">التسجيل الصوتي المرفق:</strong>
                   <div className="mt-1.5 flex items-center gap-3 p-3 rounded-xl bg-purple-950/20 border border-purple-500/30">

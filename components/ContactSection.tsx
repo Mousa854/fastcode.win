@@ -85,7 +85,8 @@ export default function ContactSection({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordingDurationRef = useRef(0);
 
   // Status & Modal State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -172,7 +173,7 @@ export default function ContactSection({
         reader.onloadend = () => {
           const base64Data = reader.result as string;
           setVoiceAudioBase64(base64Data);
-          setVoiceDuration(recordingDuration);
+          setVoiceDuration(recordingDurationRef.current);
           showToast('تم حفظ التسجيل الصوتي بنجاح!', 'info');
         };
 
@@ -182,9 +183,11 @@ export default function ContactSection({
       mediaRecorder.start(250);
       setIsRecording(true);
       setRecordingDuration(0);
+      recordingDurationRef.current = 0;
 
       timerIntervalRef.current = setInterval(() => {
-        setRecordingDuration((prev) => prev + 1);
+        recordingDurationRef.current += 1;
+        setRecordingDuration(recordingDurationRef.current);
       }, 1000);
     } catch (err: unknown) {
       console.error('Error accessing microphone:', err);
@@ -208,6 +211,7 @@ export default function ContactSection({
     setVoiceAudioBase64(undefined);
     setVoiceDuration(0);
     setRecordingDuration(0);
+    recordingDurationRef.current = 0;
   };
 
   const formatAudioTime = (seconds: number) => {
@@ -291,49 +295,84 @@ export default function ContactSection({
       status: 'جديد',
     };
 
+    const MAX_FIRESTORE_BYTES = 900_000;
+    const estimateBytes = (obj: ProjectSubmission) => new TextEncoder().encode(JSON.stringify(obj)).length;
+
+    let firestoreSaved = false;
+    let apiSaved = false;
+
     try {
       // 1. Send directly to Google Cloud Firestore for instant worldwide delivery
+      let firestorePayload: ProjectSubmission = submissionPayload;
+      if (estimateBytes(firestorePayload) > MAX_FIRESTORE_BYTES) {
+        const dropped: string[] = [];
+        firestorePayload = { ...submissionPayload };
+        if (firestorePayload.voiceAudioBase64) {
+          firestorePayload.voiceAudioBase64 = '';
+          dropped.push('التسجيل الصوتي');
+        }
+        if (estimateBytes(firestorePayload) > MAX_FIRESTORE_BYTES && firestorePayload.logoBase64) {
+          firestorePayload.logoBase64 = '';
+          dropped.push('صورة الشعار');
+        }
+        if (dropped.length > 0) {
+          firestorePayload.projectDescription = [
+            firestorePayload.projectDescription,
+            `[ملاحظة: تعذر إرفاق (${dropped.join(' و ')}) بسبب تجاوز الحد السحابي، يرجى استلامه من العميل عبر واتساب]`,
+          ]
+            .filter(Boolean)
+            .join('\n');
+        }
+      }
+
       try {
-        await setDoc(doc(db, 'submissions', subId), submissionPayload);
+        await setDoc(doc(db, 'submissions', subId), firestorePayload);
+        firestoreSaved = true;
       } catch (firestoreErr) {
         console.warn('Firestore direct write notice:', firestoreErr);
       }
 
       // 2. Also register in Backend Database API
       try {
-        await fetch('/api/submissions', {
+        const apiRes = await fetch('/api/submissions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(submissionPayload),
         });
+        if (apiRes.ok) {
+          apiSaved = true;
+        }
       } catch (apiErr) {
         console.warn('API backend save notice:', apiErr);
       }
 
-      // 3. Keep client backup in LocalStorage
+      // 3. Keep client backup in LocalStorage (avoid failing silently on quota exceeded)
       try {
         const existingRaw = localStorage.getItem(STORAGE_BACKUP_KEY);
         const existing: ProjectSubmission[] = existingRaw ? JSON.parse(existingRaw) : [];
-        localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify([submissionPayload, ...existing]));
+        localStorage.setItem(
+          STORAGE_BACKUP_KEY,
+          JSON.stringify([firestorePayload, ...existing].slice(0, 10)),
+        );
       } catch {
-        // ignore
+        // ignore quota errors
       }
 
-      setIsSubmitting(false);
+      if (!firestoreSaved && !apiSaved) {
+        setErrorMessage(
+          'تعذر إرسال طلبك إلى الخادم حالياً. يرجى التحقق من الاتصال بالإنترنت وإعادة المحاولة أو التواصل معنا مباشرة عبر واتساب.',
+        );
+        return;
+      }
+
       setIsSubmitted(true);
     } catch (err: unknown) {
       console.error('Submit error:', err);
-      // Secondary fallback
-      try {
-        const existingRaw = localStorage.getItem(STORAGE_BACKUP_KEY);
-        const existing: ProjectSubmission[] = existingRaw ? JSON.parse(existingRaw) : [];
-        localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify([submissionPayload, ...existing]));
-      } catch {
-        // ignore
-      }
-
+      setErrorMessage(
+        'حدث خطأ غير متوقع أثناء إرسال الطلب. يرجى المحاولة مجدداً أو التواصل معنا مباشرة عبر واتساب.',
+      );
+    } finally {
       setIsSubmitting(false);
-      setIsSubmitted(true);
     }
   };
 
@@ -621,11 +660,12 @@ export default function ContactSection({
                         <input
                           id="phoneNumber"
                           type="tel"
+                          dir="ltr"
                           required
                           value={phoneNumber}
                           onChange={(e) => setPhoneNumber(e.target.value)}
                           placeholder="09xxxxxxxx"
-                          className="w-full bg-transparent px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none font-mono text-right dir-ltr"
+                          className="w-full bg-transparent px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none font-mono text-right"
                         />
                       </div>
                     </div>
@@ -805,18 +845,20 @@ export default function ContactSection({
                     7. نوع الطلب <span className="text-rose-400">*</span>
                   </label>
                   <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                    {[
-                      { type: 'موقع إنترنت', icon: Globe, label: 'موقع إنترنت' },
-                      { type: 'تطبيق جوال', icon: Smartphone, label: 'تطبيق جوال' },
-                      { type: 'موقع وتطبيق معاً', icon: Layers, label: 'موقع وتطبيق معاً' },
-                    ].map((item) => {
+                    {(
+                      [
+                        { type: 'موقع إنترنت', icon: Globe, label: 'موقع إنترنت' },
+                        { type: 'تطبيق جوال', icon: Smartphone, label: 'تطبيق جوال' },
+                        { type: 'موقع وتطبيق معاً', icon: Layers, label: 'موقع وتطبيق معاً' },
+                      ] as const
+                    ).map((item) => {
                       const Icon = item.icon;
                       const isSelected = requestType === item.type;
                       return (
                         <button
                           key={item.type}
                           type="button"
-                          onClick={() => setRequestType(item.type as any)}
+                          onClick={() => setRequestType(item.type)}
                           className={`flex flex-col sm:flex-row items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-all cursor-pointer ${
                             isSelected
                               ? 'border-purple-400/80 bg-purple-600/25 text-white shadow-lg shadow-purple-950/40'

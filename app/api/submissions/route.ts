@@ -12,6 +12,13 @@ const NO_STORE_HEADERS = {
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'submissions.json');
 
+const ALLOWED_REQUEST_TYPES = new Set<ProjectSubmission['requestType']>([
+  'موقع إنترنت',
+  'تطبيق جوال',
+  'موقع وتطبيق معاً',
+]);
+const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+
 function ensureDataFile(): ProjectSubmission[] {
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -23,12 +30,12 @@ function ensureDataFile(): ProjectSubmission[] {
     }
     const content = fs.readFileSync(DATA_FILE, 'utf-8');
     const parsed = JSON.parse(content);
-    if (Array.isArray(parsed) && parsed.length > 0) {
+    if (Array.isArray(parsed)) {
       return parsed;
     }
-    return SAMPLE_SUBMISSIONS;
+    return [];
   } catch {
-    return SAMPLE_SUBMISSIONS;
+    return [];
   }
 }
 
@@ -109,38 +116,66 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    if (!body.name || !body.whatsappNumber) {
+    const rawName = typeof body.name === 'string' ? body.name.trim() : '';
+    const rawWhatsapp = typeof body.whatsappNumber === 'string' ? body.whatsappNumber.trim() : '';
+    if (!rawName || !rawWhatsapp) {
       return NextResponse.json(
         { error: 'الاسم ورقم الواتساب مطلوبان لإرسال الطلب.' },
         { status: 400, headers: NO_STORE_HEADERS },
       );
     }
 
+    const requestType: ProjectSubmission['requestType'] = ALLOWED_REQUEST_TYPES.has(body.requestType)
+      ? body.requestType
+      : 'موقع وتطبيق معاً';
+
+    const providedId = typeof body.id === 'string' ? body.id.trim() : '';
+    const safeId = SAFE_ID_RE.test(providedId)
+      ? providedId
+      : `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    const clip = (val: unknown, max: number, fallback = '') =>
+      typeof val === 'string' ? val.trim().slice(0, max) : fallback;
+
     const currentSubmissions = ensureDataFile();
     const newSubmission: ProjectSubmission = {
-      id: body.id || `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      createdAt: body.createdAt || new Date().toISOString(),
-      name: String(body.name).trim(),
-      whatsappNumber: String(body.whatsappNumber).trim(),
-      countryCode: body.countryCode || '+963',
-      phoneNumber: body.phoneNumber || '',
-      projectType: body.projectType || 'عام',
-      projectName: body.projectName || 'مشروع جديد',
-      logoBase64: body.logoBase64,
-      logoFileName: body.logoFileName,
+      id: safeId,
+      createdAt:
+        typeof body.createdAt === 'string' && !Number.isNaN(Date.parse(body.createdAt))
+          ? body.createdAt
+          : new Date().toISOString(),
+      name: rawName.slice(0, 120),
+      whatsappNumber: rawWhatsapp.slice(0, 32),
+      countryCode: clip(body.countryCode, 10, '+963'),
+      phoneNumber: clip(body.phoneNumber, 32),
+      projectType: clip(body.projectType, 120, 'عام') || 'عام',
+      projectName: clip(body.projectName, 160, 'مشروع جديد') || 'مشروع جديد',
+      logoBase64:
+        typeof body.logoBase64 === 'string' &&
+        /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(body.logoBase64)
+          ? body.logoBase64
+          : '',
+      logoFileName: clip(body.logoFileName, 180),
       socialLinks: {
-        facebook: body.socialLinks?.facebook || '',
-        instagram: body.socialLinks?.instagram || '',
-        telegram: body.socialLinks?.telegram || '',
+        facebook: clip(body.socialLinks?.facebook, 300),
+        instagram: clip(body.socialLinks?.instagram, 300),
+        telegram: clip(body.socialLinks?.telegram, 300),
       },
-      requestType: body.requestType || 'موقع وتطبيق معاً',
-      projectDescription: body.projectDescription || '',
-      voiceAudioBase64: body.voiceAudioBase64,
-      voiceDurationSeconds: body.voiceDurationSeconds,
+      requestType,
+      projectDescription: clip(body.projectDescription, 4000),
+      voiceAudioBase64:
+        typeof body.voiceAudioBase64 === 'string' &&
+        /^data:audio\/[a-z0-9.+-]+(?:;codecs=[^;]+)?;base64,/i.test(body.voiceAudioBase64)
+          ? body.voiceAudioBase64
+          : '',
+      voiceDurationSeconds:
+        typeof body.voiceDurationSeconds === 'number' && Number.isFinite(body.voiceDurationSeconds)
+          ? Math.max(0, Math.min(3600, Math.round(body.voiceDurationSeconds)))
+          : 0,
       status: 'جديد',
     };
 
-    const updated = [newSubmission, ...currentSubmissions];
+    const updated = [newSubmission, ...currentSubmissions.filter((s) => s.id !== safeId)];
     saveDataFile(updated);
 
     return NextResponse.json(

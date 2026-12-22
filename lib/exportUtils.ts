@@ -146,7 +146,7 @@ export async function exportOrderToPdf(sub: ProjectSubmission) {
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      'Fast-Code Studio · Confidential Client Order Document · https://fast-code.app',
+      'Fast-Code Studio · Confidential Client Order Document · https://fastcode.win',
       pageWidth / 2,
       footerY,
       { align: 'center' },

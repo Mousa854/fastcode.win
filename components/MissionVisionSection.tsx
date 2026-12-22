@@ -12,10 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { MagicCard } from '@/components/magic/magic-card';
-import { BorderBeam } from '@/components/magic/border-beam';
 import { DotPattern } from '@/components/magic/dot-pattern';
-import PerspectiveLaserBackground from '@/components/PerspectiveLaserBackground';
 import { MissionVisionSkeleton } from '@/components/SectionSkeletons';
 
 interface MissionVisionSectionProps {
@@ -38,15 +35,7 @@ export default function MissionVisionSection({
       id={sectionId || undefined}
       className="relative isolate overflow-hidden border-t border-white/[0.08] bg-[#000000] px-4 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-20 lg:px-10 lg:pt-32 lg:pb-24 text-white scroll-mt-20 sm:scroll-mt-28 lg:scroll-mt-32"
     >
-      {/* 
-        خلفية الإشعاع الليزري المنظوري المستوحاة بدقة من الصورة المرجعية:
-        - أشعة ليزرية منظورية (Perspective Laser Rays) تنبثق بانسيابية من نقطة التلاشي المركزية خلف الكروت
-        - مستوى الضوء أقل من 70% في كل الأوقات (الأقصى 60% = 0.60)
-        - حركة الإشعاع تتنفس بنعومة بين 20% و 60% بحركة بطيئة وسلسة واحترافية غير مزعجة للعين
-      */}
-      <PerspectiveLaserBackground />
-
-      {/* خلفية نقطية ناعمة مندمجة مع التوهجات */}
+      {/* خلفية نقطية ناعمة هادئة وثابتة */}
       <DotPattern
         width={26}
         height={26}
@@ -84,12 +73,7 @@ export default function MissionVisionSection({
             transition={{ duration: 0.5, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
             className="relative h-full overflow-hidden"
           >
-            <MagicCard
-              className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-500/20 shadow-[0_0_20px_-6px_rgba(34,211,238,0.12)] [--color-background:rgba(16,16,24,0.90)] [--color-border:rgba(34,211,238,0.2)] [&>div]:h-full"
-              gradientFrom="#22d3ee"
-              gradientTo="#a855f7"
-              gradientOpacity={0.1}
-            >
+            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[rgba(16,16,24,0.92)] shadow-[0_0_20px_-6px_rgba(34,211,238,0.12)]">
               <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
                 <motion.div
                   whileHover={{ scale: 1.08, rotate: -4 }}
@@ -113,13 +97,7 @@ export default function MissionVisionSection({
                   </p>
                 </div>
               </div>
-              <BorderBeam
-                size={75}
-                duration={8}
-                colorFrom="#22d3ee"
-                colorTo="#a855f7"
-              />
-            </MagicCard>
+            </div>
           </motion.div>
 
           {/* كارت 2 (ثانياً منطقياً): رسالتنا سورية جديدة متقدمة */}
@@ -130,12 +108,7 @@ export default function MissionVisionSection({
             transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             className="relative h-full overflow-hidden"
           >
-            <MagicCard
-              className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-purple-500/25 shadow-[0_0_20px_-6px_rgba(168,85,247,0.14)] [--color-background:rgba(18,16,28,0.90)] [--color-border:rgba(168,85,247,0.25)] [&>div]:h-full"
-              gradientFrom="#a855f7"
-              gradientTo="#ec4899"
-              gradientOpacity={0.12}
-            >
+            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-purple-500/25 bg-[rgba(18,16,28,0.92)] shadow-[0_0_20px_-6px_rgba(168,85,247,0.14)]">
               <div className="relative flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
                 <motion.div
                   whileHover={{ scale: 1.08, rotate: 6 }}
@@ -159,13 +132,7 @@ export default function MissionVisionSection({
                   </p>
                 </div>
               </div>
-              <BorderBeam
-                size={85}
-                duration={8}
-                colorFrom="#a855f7"
-                colorTo="#ec4899"
-              />
-            </MagicCard>
+            </div>
           </motion.div>
 
           {/* كارت 3 (ثالثاً منطقياً): أسعارنا الأرخص بالسوق */}
@@ -176,12 +143,7 @@ export default function MissionVisionSection({
             transition={{ duration: 0.5, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="relative h-full overflow-hidden"
           >
-            <MagicCard
-              className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-emerald-500/20 shadow-[0_0_20px_-6px_rgba(16,185,129,0.12)] [--color-background:rgba(16,16,24,0.90)] [--color-border:rgba(16,185,129,0.2)] [&>div]:h-full"
-              gradientFrom="#3b82f6"
-              gradientTo="#10b981"
-              gradientOpacity={0.1}
-            >
+            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-emerald-500/20 bg-[rgba(16,16,24,0.92)] shadow-[0_0_20px_-6px_rgba(16,185,129,0.12)]">
               <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
                 <motion.div
                   whileHover={{ scale: 1.08, rotate: -4 }}
@@ -205,13 +167,7 @@ export default function MissionVisionSection({
                   </p>
                 </div>
               </div>
-              <BorderBeam
-                size={75}
-                duration={8}
-                colorFrom="#3b82f6"
-                colorTo="#10b981"
-              />
-            </MagicCard>
+            </div>
           </motion.div>
         </div>
 
@@ -238,15 +194,6 @@ export default function MissionVisionSection({
               التكلفة العالية والوقت الطويل، ما حرم المشاريع الصغيرة والمتوسطة من
               هذه الميزة التنافسية.
             </p>
-            <BorderBeam
-              size={75}
-              duration={8}
-              delay={0}
-              initialOffset={0}
-              borderWidth={1.5}
-              colorFrom="#ec4899"
-              colorTo="#8b5cf6"
-            />
           </motion.article>
 
           {/* الفقرة 2 (الوسط): الحل */}
@@ -280,15 +227,6 @@ export default function MissionVisionSection({
               </span>
               ، وبجودة احترافية لا تقبل المساومة.
             </p>
-            <BorderBeam
-              size={75}
-              duration={8}
-              delay={0}
-              initialOffset={0}
-              borderWidth={1.5}
-              colorFrom="#a855f7"
-              colorTo="#22d3ee"
-            />
           </motion.article>
 
           {/* الفقرة 3 (اليسار): القيمة */}
@@ -325,15 +263,6 @@ export default function MissionVisionSection({
               <Clock className="size-3 shrink-0 text-cyan-400" />
               <span>جاهز لاستقبال طلبات عملائك طوال اليوم</span>
             </div>
-            <BorderBeam
-              size={75}
-              duration={8}
-              delay={0}
-              initialOffset={0}
-              borderWidth={1.5}
-              colorFrom="#22d3ee"
-              colorTo="#10b981"
-            />
           </motion.article>
         </div>
 
@@ -349,18 +278,8 @@ export default function MissionVisionSection({
             onClick={onContactClick}
             className="group relative inline-flex h-11 sm:h-12 min-w-[200px] sm:min-w-[220px] cursor-pointer items-center justify-center gap-3 overflow-hidden whitespace-nowrap rounded-xl bg-gradient-to-l from-purple-600 via-blue-600 to-cyan-500 px-7 sm:px-8 font-kufi text-xs sm:text-sm font-bold text-white shadow-xl shadow-purple-900/35 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 animate-shiny-text bg-[linear-gradient(110deg,transparent,rgba(255,255,255,0.28),transparent)] bg-[length:200%_100%] [--shiny-width:140px]"
-            />
             <span className="relative z-10">اطلب مشروعك الآن</span>
             <ArrowLeft className="relative z-10 size-4 transition-transform duration-200 group-hover:-translate-x-1" />
-            <BorderBeam
-              size={80}
-              duration={5}
-              colorFrom="#a855f7"
-              colorTo="#22d3ee"
-            />
           </button>
         </motion.div>
       </div>
