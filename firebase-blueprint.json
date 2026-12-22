@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "ProjectSubmission": {
+      "title": "Project Submission",
+      "description": "A project registration submission from a prospective client",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Client full name",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "WhatsApp contact number with country code",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "countryCode": {
+          "type": "string",
+          "description": "Country code prefix (e.g. +963)",
+          "maxLength": 10
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Local phone number without country code",
+          "maxLength": 30
+        },
+        "projectType": {
+          "type": "string",
+          "description": "Category/type of business (e.g. عيادة, مطعم)",
+          "maxLength": 100
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Desired or existing name of the project",
+          "maxLength": 150
+        },
+        "requestType": {
+          "type": "string",
+          "description": "Type of service requested",
+          "enum": ["موقع إنترنت", "تطبيق جوال", "موقع وتطبيق معاً", "عام"]
+        },
+        "projectDescription": {
+          "type": "string",
+          "description": "Detailed project description",
+          "maxLength": 3000
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle processing status",
+          "enum": ["جديد", "قيد المتابعة", "مكتمل"]
+        },
+        "logoFileName": {
+          "type": "string",
+          "description": "Original file name of the uploaded logo",
+          "maxLength": 200
+        },
+        "voiceDurationSeconds": {
+          "type": "number",
+          "description": "Duration of voice recording in seconds"
+        }
+      },
+      "required": ["name", "whatsappNumber", "requestType", "status"]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": "ProjectSubmission",
+      "description": "Client project inquiries and requests"
+    }
+  }
+}

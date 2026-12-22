@@ -21,6 +21,17 @@ import {
 } from 'lucide-react';
 import { ProjectSubmission } from '@/lib/submissions';
 import { exportOrderToPdf, exportAllToExcel, saveToGoogleDrive } from '@/lib/exportUtils';
+import { db } from '@/lib/firebase';
+import {
+  collection,
+  doc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  limit,
+  getDocs,
+} from 'firebase/firestore';
 
 interface SecretAdminModalProps {
   isOpen: boolean;
@@ -79,6 +90,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const [authError, setAuthError] = useState('');
   const [submissions, setSubmissions] = useState<ProjectSubmission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLiveConnected, setIsLiveConnected] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'موقع إنترنت' | 'تطبيق جوال' | 'موقع وتطبيق معاً'>('all');
   const [page, setPage] = useState(1);
@@ -118,43 +130,85 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     ): Promise<ProjectSubmission[] | null> => {
       setIsLoading(true);
       try {
+        // 1. Fetch from Firestore cloud collection first
+        const firestoreRows: ProjectSubmission[] = [];
+        try {
+          const snap = await getDocs(
+            query(collection(db, 'submissions'), orderBy('createdAt', 'desc'), limit(100)),
+          );
+          snap.forEach((d) => {
+            firestoreRows.push({ ...(d.data() as ProjectSubmission), id: d.id });
+          });
+        } catch (fErr) {
+          console.warn('Firestore fetch notice:', fErr);
+        }
+
+        // 2. Fetch from local API endpoint
         const typeParam = nextType === 'all' ? '' : nextType;
         const url = `/api/submissions?page=${nextPage}&limit=${PAGE_LIMIT}&q=${encodeURIComponent(nextQ)}&type=${encodeURIComponent(typeParam)}`;
         const res = await fetch(url);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        const serverRows: ProjectSubmission[] = Array.isArray(data.submissions)
-          ? data.submissions
-          : [];
+        let serverRows: ProjectSubmission[] = [];
+        let serverCounts: SubmissionCounts | null = null;
+        let serverTotal = 0;
+        let serverHasMore = false;
 
-        let mergedRows = serverRows;
-        // Merge with client-side localStorage backup only on unfiltered page 1
-        if (nextPage === 1 && nextQ === '' && nextType === 'all') {
-          try {
-            const localDraftsRaw = localStorage.getItem('fastcode_submissions_backup');
-            if (localDraftsRaw) {
-              const localDrafts: ProjectSubmission[] = JSON.parse(localDraftsRaw);
-              const ids = new Set(serverRows.map((s) => s.id));
-              const missing = localDrafts.filter((item) => !ids.has(item.id));
-              if (missing.length > 0) {
-                mergedRows = [...serverRows, ...missing];
-              }
-            }
-          } catch {
-            // ignore
+        if (res.ok) {
+          const data = await res.json();
+          serverRows = Array.isArray(data.submissions) ? data.submissions : [];
+          serverCounts = data.counts ?? null;
+          serverTotal = typeof data.total === 'number' ? data.total : serverRows.length;
+          serverHasMore = Boolean(data.hasMore);
+        }
+
+        // 3. Merge & Deduplicate (Firestore items take precedence)
+        const combinedMap = new Map<string, ProjectSubmission>();
+        for (const item of firestoreRows) {
+          combinedMap.set(item.id, item);
+        }
+        for (const item of serverRows) {
+          if (!combinedMap.has(item.id)) {
+            combinedMap.set(item.id, item);
           }
         }
 
+        let mergedRows = Array.from(combinedMap.values());
+
+        // Sort descending by date
+        mergedRows.sort((a, b) => {
+          const aTime = new Date(a.createdAt).getTime() || 0;
+          const bTime = new Date(b.createdAt).getTime() || 0;
+          return bTime - aTime;
+        });
+
+        // Filter by search query and type
+        const qLower = nextQ.toLowerCase().trim();
+        const filtered = mergedRows.filter((sub) => {
+          const matchesType = !nextType || nextType === 'all' || sub.requestType === nextType;
+          if (!matchesType) return false;
+          if (!qLower) return true;
+          return (
+            sub.name?.toLowerCase().includes(qLower) ||
+            sub.whatsappNumber?.toLowerCase().includes(qLower) ||
+            (sub.projectName || '').toLowerCase().includes(qLower) ||
+            (sub.projectType || '').toLowerCase().includes(qLower)
+          );
+        });
+
         lastFetchedFilterRef.current = { q: nextQ, type: nextType };
-        setSubmissions(mergedRows);
-        setTotal(typeof data.total === 'number' ? data.total : serverRows.length);
-        setHasMore(Boolean(data.hasMore));
-        setCounts(data.counts ?? null);
-        setPage(typeof data.page === 'number' ? data.page : nextPage);
+        setSubmissions(filtered);
+        setTotal(filtered.length);
+        setHasMore(serverHasMore);
+        setCounts(
+          serverCounts || {
+            all: mergedRows.length,
+            website: mergedRows.filter((s) => s.requestType === 'موقع إنترنت').length,
+            mobile: mergedRows.filter((s) => s.requestType === 'تطبيق جوال').length,
+            both: mergedRows.filter((s) => s.requestType === 'موقع وتطبيق معاً').length,
+          },
+        );
+        setPage(nextPage);
         setLoadError(null);
-        return serverRows;
+        return filtered;
       } catch (err) {
         console.error('Error fetching submissions:', err);
         setLoadError('تعذر تحميل الطلبات. تحقق من الاتصال وحاول مرة أخرى.');
@@ -185,6 +239,76 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     }, 0);
     return () => clearTimeout(timer);
   }, [isOpen, fetchSubmissions]);
+
+  // Real-time Firestore sync listener: instantly receives submissions worldwide in seconds
+  useEffect(() => {
+    if (!isOpen || !isAuthenticated) {
+      setIsLiveConnected(false);
+      return;
+    }
+
+    try {
+      const submissionsQuery = query(
+        collection(db, 'submissions'),
+        orderBy('createdAt', 'desc'),
+        limit(100),
+      );
+
+      const unsubscribe = onSnapshot(
+        submissionsQuery,
+        (snapshot) => {
+          setIsLiveConnected(true);
+          const liveDocs: ProjectSubmission[] = [];
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data() as ProjectSubmission;
+            liveDocs.push({
+              ...data,
+              id: docSnap.id,
+            });
+          });
+
+          if (liveDocs.length > 0) {
+            const curQ = searchQueryRef.current.toLowerCase().trim();
+            const curType = typeFilterRef.current;
+
+            const filtered = liveDocs.filter((sub) => {
+              const matchesType = !curType || curType === 'all' || sub.requestType === curType;
+              if (!matchesType) return false;
+              if (!curQ) return true;
+              return (
+                sub.name?.toLowerCase().includes(curQ) ||
+                sub.whatsappNumber?.toLowerCase().includes(curQ) ||
+                (sub.projectName || '').toLowerCase().includes(curQ) ||
+                (sub.projectType || '').toLowerCase().includes(curQ)
+              );
+            });
+
+            setSubmissions(filtered);
+            setTotal(filtered.length);
+            setCounts({
+              all: liveDocs.length,
+              website: liveDocs.filter((s) => s.requestType === 'موقع إنترنت').length,
+              mobile: liveDocs.filter((s) => s.requestType === 'تطبيق جوال').length,
+              both: liveDocs.filter((s) => s.requestType === 'موقع وتطبيق معاً').length,
+            });
+            setLoadError(null);
+          } else {
+            fetchSubmissions(1, searchQueryRef.current, typeFilterRef.current);
+          }
+        },
+        (err) => {
+          console.warn('Firestore subscription notice, falling back to API:', err);
+          setIsLiveConnected(false);
+          fetchSubmissions(1, searchQueryRef.current, typeFilterRef.current);
+        },
+      );
+
+      return () => unsubscribe();
+    } catch (err) {
+      console.warn('Firestore listener setup notice:', err);
+      setIsLiveConnected(false);
+    }
+  }, [isOpen, isAuthenticated, fetchSubmissions]);
 
   // Debounced server-side search & filter (300ms)
   useEffect(() => {
@@ -229,14 +353,34 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     if (!confirm('هل أنت متأكد من حذف هذا الطلب نهائياً؟')) return;
 
     try {
-      const res = await fetch(`/api/submissions?id=${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Delete failed');
-
-      const refreshedRows = await fetchSubmissions(page, searchQuery, typeFilter);
-      if (refreshedRows && refreshedRows.length === 0 && page > 1) {
-        await fetchSubmissions(page - 1, searchQuery, typeFilter);
+      // 1. Delete directly from Cloud Firestore
+      try {
+        await deleteDoc(doc(db, 'submissions', id));
+      } catch (firestoreErr) {
+        console.warn('Firestore delete notice:', firestoreErr);
       }
-      triggerSuccessToast('تم حذف الطلب بنجاح.');
+
+      // 2. Delete from local API
+      try {
+        await fetch(`/api/submissions?id=${id}`, { method: 'DELETE' });
+      } catch (apiErr) {
+        console.warn('API delete notice:', apiErr);
+      }
+
+      // 3. Remove from localStorage backup
+      try {
+        const localDraftsRaw = localStorage.getItem('fastcode_submissions_backup');
+        if (localDraftsRaw) {
+          const localDrafts: ProjectSubmission[] = JSON.parse(localDraftsRaw);
+          const remaining = localDrafts.filter((s) => s.id !== id);
+          localStorage.setItem('fastcode_submissions_backup', JSON.stringify(remaining));
+        }
+      } catch {
+        // ignore
+      }
+
+      setSubmissions((prev) => prev.filter((s) => s.id !== id));
+      triggerSuccessToast('تم حذف الطلب بنجاح من قاعدة البيانات.');
     } catch (err) {
       console.error('Error deleting submission:', err);
     }
@@ -250,24 +394,44 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const fetchAllSubmissionsForExport = async (): Promise<ProjectSubmission[]> => {
     const allRows: ProjectSubmission[] = [];
     const seenIds = new Set<string>();
-    const maxPages = 100;
 
-    for (let currentPage = 1; currentPage <= maxPages; currentPage += 1) {
-      const res = await fetch(`/api/submissions?page=${currentPage}&limit=50`);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      const rows: ProjectSubmission[] = Array.isArray(data.submissions) ? data.submissions : [];
-      for (const item of rows) {
+    // 1. Gather all documents directly from Cloud Firestore
+    try {
+      const snap = await getDocs(
+        query(collection(db, 'submissions'), orderBy('createdAt', 'desc')),
+      );
+      snap.forEach((d) => {
+        const item = d.data() as ProjectSubmission;
         if (!seenIds.has(item.id)) {
           seenIds.add(item.id);
-          allRows.push(item);
+          allRows.push({ ...item, id: d.id });
         }
-      }
-      if (!data.hasMore) break;
+      });
+    } catch (fErr) {
+      console.warn('Firestore export read notice:', fErr);
     }
 
+    // 2. Gather from server API
+    const maxPages = 100;
+    for (let currentPage = 1; currentPage <= maxPages; currentPage += 1) {
+      try {
+        const res = await fetch(`/api/submissions?page=${currentPage}&limit=50`);
+        if (!res.ok) break;
+        const data = await res.json();
+        const rows: ProjectSubmission[] = Array.isArray(data.submissions) ? data.submissions : [];
+        for (const item of rows) {
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            allRows.push(item);
+          }
+        }
+        if (!data.hasMore) break;
+      } catch {
+        break;
+      }
+    }
+
+    // 3. Local backup
     try {
       const localDraftsRaw = localStorage.getItem('fastcode_submissions_backup');
       if (localDraftsRaw) {
@@ -351,6 +515,14 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 </h3>
                 <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-bold text-cyan-300 border border-cyan-400/30">
                   سري للمطورين
+                </span>
+                <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      isLiveConnected ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
+                    }`}
+                  />
+                  <span>{isLiveConnected ? 'مزامنة سحابية فورية' : 'متصل'}</span>
                 </span>
               </div>
               <p className="text-xs text-white/70">

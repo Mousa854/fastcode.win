@@ -118,8 +118,8 @@ export async function POST(req: NextRequest) {
 
     const currentSubmissions = ensureDataFile();
     const newSubmission: ProjectSubmission = {
-      id: `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      createdAt: new Date().toISOString(),
+      id: body.id || `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      createdAt: body.createdAt || new Date().toISOString(),
       name: String(body.name).trim(),
       whatsappNumber: String(body.whatsappNumber).trim(),
       countryCode: body.countryCode || '+963',

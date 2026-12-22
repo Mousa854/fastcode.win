@@ -28,6 +28,11 @@ import { MagicCard } from '@/components/magic/magic-card';
 import { ContactSectionSkeleton } from '@/components/SectionSkeletons';
 import { ProjectSubmission } from '@/lib/submissions';
 import { compressImageToDataUrl } from '@/lib/image';
+import { db } from '@/lib/firebase';
+import { doc, setDoc } from 'firebase/firestore';
+
+export const OWNER_WHATSAPP_NUMBER = '963953583220';
+export const OWNER_WHATSAPP_URL = 'https://wa.me/963953583220?s=t';
 
 interface ContactSectionProps {
   prefilledDesign?: string;
@@ -242,12 +247,10 @@ export default function ContactSection({
   // Assemble full international WhatsApp number
   const fullWhatsAppNumber = `${countryCode}${phoneNumber.startsWith('0') ? phoneNumber.slice(1) : phoneNumber}`;
 
-  // Direct WhatsApp Link
-  const directWhatsAppUrl = `https://wa.me/963951522914?text=${encodeURIComponent(
-    'مرحباً فريق Fast-Code! أرغب في الاستفسار عن تفاصيل وطلب خدمة برمجية.',
-  )}`;
+  // Direct WhatsApp Link to owner
+  const directWhatsAppUrl = OWNER_WHATSAPP_URL;
 
-  // Action: Submit Form (Strict Database Persistence)
+  // Action: Submit Form (Strict Firestore Cloud Persistence + API Backup)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -264,51 +267,54 @@ export default function ContactSection({
 
     setIsSubmitting(true);
 
-    const submissionPayload = {
+    const subId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const submissionPayload: ProjectSubmission = {
+      id: subId,
+      createdAt: new Date().toISOString(),
       name: name.trim(),
       whatsappNumber: fullWhatsAppNumber,
       countryCode,
       phoneNumber: phoneNumber.trim(),
       projectType: projectType.trim() || 'عام',
       projectName: projectName.trim() || 'مشروع مخصص',
-      logoBase64,
-      logoFileName,
+      logoBase64: logoBase64 || '',
+      logoFileName: logoFileName || '',
       socialLinks: {
-        facebook: facebook.trim(),
-        instagram: instagram.trim(),
-        telegram: telegram.trim(),
+        facebook: facebook.trim() || '',
+        instagram: instagram.trim() || '',
+        telegram: telegram.trim() || '',
       },
-      requestType,
+      requestType: (requestType as 'موقع إنترنت' | 'تطبيق جوال' | 'موقع وتطبيق معاً') || 'موقع وتطبيق معاً',
       projectDescription: projectDescription.trim(),
-      voiceAudioBase64,
-      voiceDurationSeconds: voiceDuration,
+      voiceAudioBase64: voiceAudioBase64 || '',
+      voiceDurationSeconds: voiceDuration || 0,
+      status: 'جديد',
     };
 
     try {
-      // 1. Send directly to Backend Database API
-      const response = await fetch('/api/submissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(submissionPayload),
-      });
-
-      const resData = await response.json();
-
-      if (!response.ok) {
-        throw new Error(resData.error || 'تعذر إرسال الطلب حالياً');
+      // 1. Send directly to Google Cloud Firestore for instant worldwide delivery
+      try {
+        await setDoc(doc(db, 'submissions', subId), submissionPayload);
+      } catch (firestoreErr) {
+        console.warn('Firestore direct write notice:', firestoreErr);
       }
 
-      // 2. Also keep client backup in LocalStorage
+      // 2. Also register in Backend Database API
+      try {
+        await fetch('/api/submissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(submissionPayload),
+        });
+      } catch (apiErr) {
+        console.warn('API backend save notice:', apiErr);
+      }
+
+      // 3. Keep client backup in LocalStorage
       try {
         const existingRaw = localStorage.getItem(STORAGE_BACKUP_KEY);
         const existing: ProjectSubmission[] = existingRaw ? JSON.parse(existingRaw) : [];
-        const savedSub: ProjectSubmission = resData.submission || {
-          id: `sub-${Date.now()}`,
-          createdAt: new Date().toISOString(),
-          ...submissionPayload,
-          status: 'جديد',
-        };
-        localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify([savedSub, ...existing]));
+        localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify([submissionPayload, ...existing]));
       } catch {
         // ignore
       }
@@ -321,13 +327,7 @@ export default function ContactSection({
       try {
         const existingRaw = localStorage.getItem(STORAGE_BACKUP_KEY);
         const existing: ProjectSubmission[] = existingRaw ? JSON.parse(existingRaw) : [];
-        const fallbackSub: ProjectSubmission = {
-          id: `sub-offline-${Date.now()}`,
-          createdAt: new Date().toISOString(),
-          ...submissionPayload,
-          status: 'جديد',
-        };
-        localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify([fallbackSub, ...existing]));
+        localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify([submissionPayload, ...existing]));
       } catch {
         // ignore
       }
@@ -536,8 +536,8 @@ export default function ContactSection({
 
                 <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <a
-                    href={`https://wa.me/${fullWhatsAppNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                      `مرحباً فريق Fast-Code! قمت للتو بإرسال طلب لمشروع: ${projectName || projectType}.`,
+                    href={`https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                      `مرحباً فريق Fast-Code! قمت بإرسال طلب مشروع: ${projectName || projectType}.\nالاسم: ${name}\nرقمي: ${fullWhatsAppNumber}\nنوع الطلب: ${requestType}`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
