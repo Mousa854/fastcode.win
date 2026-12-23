@@ -38,6 +38,8 @@ export function isInEmbeddedFrame(): boolean {
   }
 }
 
+export const FIREBASE_AUTH_SETTINGS_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
+
 export function getGoogleSignInErrorMessage(err: unknown): string {
   const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -47,7 +49,10 @@ export function getGoogleSignInErrorMessage(err: unknown): string {
     return 'قام المتصفح بحظر النافذة المنبثقة. يرجى السماح بالنوافذ المنبثقة أو فتح الموقع في تبويب مستقل ثم المحاولة مجدداً.';
   }
   if (code === 'auth/unauthorized-domain') {
-    return 'هذا النطاق غير مضاف في Authorized domains ضمن إعدادات Firebase Authentication. أضف النطاق الحالي في لوحة تحكم Firebase.';
+    const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+    return currentHost
+      ? `النطاق (${currentHost}) غير مضاف في Authorized domains ضمن إعدادات Firebase Authentication للمشروع (${firebaseConfig.projectId}).`
+      : 'هذا النطاق غير مضاف في Authorized domains ضمن إعدادات Firebase Authentication. أضف النطاق الحالي في لوحة تحكم Firebase.';
   }
   if (code === 'auth/network-request-failed') {
     return 'تعذر الاتصال بخدمة Google. تحقق من اتصال الإنترنت وحاول مجدداً.';

@@ -17,6 +17,8 @@ import {
   CheckCircle2,
   LogOut,
   Loader2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import {
   ProjectSubmission,
@@ -27,6 +29,7 @@ import {
 import { exportOrderToPdf, exportAllToExcel, saveToGoogleDrive } from '@/lib/exportUtils';
 import {
   ADMIN_EMAIL,
+  FIREBASE_AUTH_SETTINGS_URL,
   PENDING_ADMIN_REDIRECT_KEY,
   consumeGoogleRedirectResult,
   getClientAuth,
@@ -167,6 +170,8 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
   const [openInNewTabUrl, setOpenInNewTabUrl] = useState<string | null>(null);
+  const [unauthorizedDomainHost, setUnauthorizedDomainHost] = useState<string | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   const [submissions, setSubmissions] = useState<ProjectSubmission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -252,6 +257,10 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
     consumeGoogleRedirectResult(auth).catch((err: unknown) => {
       if (!cancelled) {
+        const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+        if (code === 'auth/unauthorized-domain' && typeof window !== 'undefined') {
+          setUnauthorizedDomainHost(window.location.hostname);
+        }
         setAuthError(getGoogleSignInErrorMessage(err));
       }
     });
@@ -261,6 +270,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
       setAuthUser(user);
       setAuthError('');
       setOpenInNewTabUrl(null);
+      setUnauthorizedDomainHost(null);
 
       if (!user) {
         setIsAdminVerified(false);
@@ -421,9 +431,22 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
   const triggerSuccessToast = (msg: string) => triggerToast(msg, 'success');
 
+  const handleCopyDomain = async () => {
+    if (!unauthorizedDomainHost) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedDomainHost);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setAuthError('');
     setOpenInNewTabUrl(null);
+    setUnauthorizedDomainHost(null);
+    setCopiedDomain(false);
     const auth = getClientAuth();
     const provider = getGoogleProvider();
     if (!auth || !provider) {
@@ -453,6 +476,10 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
       }
     } catch (err: unknown) {
       console.error('Google Sign-In error:', err);
+      const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+      if (code === 'auth/unauthorized-domain' && typeof window !== 'undefined') {
+        setUnauthorizedDomainHost(window.location.hostname);
+      }
       setAuthError(getGoogleSignInErrorMessage(err));
     } finally {
       if (!redirecting) {
@@ -708,6 +735,41 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                   <ShieldAlert className="size-4 shrink-0 text-rose-400 mt-0.5" />
                   <span className="leading-relaxed">{authError}</span>
                 </div>
+                {unauthorizedDomainHost && (
+                  <div className="w-full rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 space-y-2.5 text-right">
+                    <div className="flex items-center justify-between gap-2 rounded-lg bg-black/40 border border-white/10 px-3 py-2">
+                      <code dir="ltr" className="text-[11px] font-mono text-amber-200 truncate">
+                        {unauthorizedDomainHost}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={handleCopyDomain}
+                        className="shrink-0 inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[10px] font-bold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                      >
+                        {copiedDomain ? (
+                          <>
+                            <Check className="size-3 text-emerald-400" />
+                            <span>تم النسخ</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3" />
+                            <span>نسخ</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <a
+                      href={FIREBASE_AUTH_SETTINGS_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/20 py-2 px-3 text-xs font-bold text-amber-100 hover:bg-amber-500/30 transition-colors"
+                    >
+                      <ExternalLink className="size-3.5" />
+                      <span>فتح إعدادات Authorized domains في Firebase</span>
+                    </a>
+                  </div>
+                )}
                 {openInNewTabUrl && (
                   <a
                     href={openInNewTabUrl}
