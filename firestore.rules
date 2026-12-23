@@ -6,29 +6,131 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (
+          (request.auth.token.email == 'ahmadhanbal2005@gmail.com'
+            && request.auth.token.email_verified == true)
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 4 && id.size() <= 80 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
       return request.resource.data;
     }
 
-    function isValidSubmission(data) {
-      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200
-        && data.whatsappNumber is string && data.whatsappNumber.size() >= 5 && data.whatsappNumber.size() <= 40
-        && data.requestType is string && data.requestType.size() <= 100
-        && data.status is string && data.status.size() <= 50;
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSocialLinks(links) {
+      return links is map
+        && links.keys().hasAll(['facebook', 'instagram', 'telegram'])
+        && links.keys().hasOnly(['facebook', 'instagram', 'telegram'])
+        && links.facebook is string && links.facebook.size() <= 300
+        && links.instagram is string && links.instagram.size() <= 300
+        && links.telegram is string && links.telegram.size() <= 300;
+    }
+
+    function isValidSubmissionFields(data, docId) {
+      return data.keys().hasAll([
+          'id',
+          'createdAt',
+          'name',
+          'whatsappNumber',
+          'countryCode',
+          'phoneNumber',
+          'projectType',
+          'projectName',
+          'logoBase64',
+          'logoUrl',
+          'logoFileName',
+          'socialLinks',
+          'requestType',
+          'projectDescription',
+          'voiceAudioBase64',
+          'voiceAudioUrl',
+          'voiceDurationSeconds',
+          'status'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'createdAt',
+          'name',
+          'whatsappNumber',
+          'countryCode',
+          'phoneNumber',
+          'projectType',
+          'projectName',
+          'logoBase64',
+          'logoUrl',
+          'logoFileName',
+          'socialLinks',
+          'requestType',
+          'projectDescription',
+          'voiceAudioBase64',
+          'voiceAudioUrl',
+          'voiceDurationSeconds',
+          'status'
+        ])
+        && data.id is string && data.id == docId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 32
+        && data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10
+        && data.phoneNumber is string && data.phoneNumber.size() >= 4 && data.phoneNumber.size() <= 32
+        && data.projectType is string && data.projectType.size() <= 120
+        && data.projectName is string && data.projectName.size() <= 160
+        && data.logoBase64 is string && data.logoBase64.size() <= 250000
+        && (data.logoBase64 == '' || (data.logoBase64.size() >= 22 && data.logoBase64[0:11] == 'data:image/'))
+        && data.logoUrl is string && data.logoUrl.size() <= 1000
+        && (data.logoUrl == '' || (data.logoUrl.size() >= 9 && data.logoUrl[0:8] == 'https://'))
+        && data.logoFileName is string && data.logoFileName.size() <= 200
+        && isValidSocialLinks(data.socialLinks)
+        && data.requestType in ['موقع إنترنت', 'تطبيق جوال', 'موقع وتطبيق معاً']
+        && data.projectDescription is string && data.projectDescription.size() <= 4000
+        && data.voiceAudioBase64 is string && data.voiceAudioBase64.size() <= 600000
+        && (data.voiceAudioBase64 == '' || (data.voiceAudioBase64.size() >= 22 && data.voiceAudioBase64[0:11] == 'data:audio/'))
+        && data.voiceAudioUrl is string && data.voiceAudioUrl.size() <= 1000
+        && (data.voiceAudioUrl == '' || (data.voiceAudioUrl.size() >= 9 && data.voiceAudioUrl[0:8] == 'https://'))
+        && (data.voiceDurationSeconds is int || data.voiceDurationSeconds is float)
+        && data.voiceDurationSeconds >= 0 && data.voiceDurationSeconds <= 600;
+    }
+
+    function isValidSubmissionCreate(data, docId) {
+      return isValidSubmissionFields(data, docId)
+        && data.createdAt == request.time
+        && data.status == 'جديد';
+    }
+
+    function isValidSubmissionUpdate(newData, oldData, docId) {
+      return isValidSubmissionFields(newData, docId)
+        && newData.createdAt == oldData.createdAt
+        && newData.status in ['جديد', 'قيد المتابعة', 'مكتمل', 'مؤرشف'];
     }
 
     match /submissions/{submissionId} {
-      allow create: if isValidId(submissionId) && isValidSubmission(incoming());
-      allow read, update, delete: if true;
+      allow create: if isValidId(submissionId) && isValidSubmissionCreate(incoming(), submissionId);
+      allow get, list: if isAdmin();
+      allow update: if isAdmin() && isValidSubmissionUpdate(incoming(), existing(), submissionId);
+      allow delete: if isAdmin();
     }
 
-    // Connection test doc path
+    match /admins/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow list, write: if false;
+    }
+
+    // Connection test doc path (strictly single-doc get, no collection listing)
     match /test/connection {
-      allow read: if true;
+      allow get: if true;
     }
   }
 }

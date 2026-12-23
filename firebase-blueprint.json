@@ -5,70 +5,146 @@
       "description": "A project registration submission from a prospective client",
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "Client-generated unique submission document ID",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp (request.time) when submitted"
+        },
         "name": {
           "type": "string",
           "description": "Client full name",
           "minLength": 2,
-          "maxLength": 100
+          "maxLength": 120
         },
         "whatsappNumber": {
           "type": "string",
-          "description": "WhatsApp contact number with country code",
+          "description": "Full international WhatsApp contact number",
           "minLength": 6,
-          "maxLength": 30
+          "maxLength": 32
         },
         "countryCode": {
           "type": "string",
-          "description": "Country code prefix (e.g. +963)",
+          "description": "Country dial code prefix (e.g. +963)",
+          "minLength": 2,
           "maxLength": 10
         },
         "phoneNumber": {
           "type": "string",
-          "description": "Local phone number without country code",
-          "maxLength": 30
+          "description": "Local phone number entered by the client",
+          "minLength": 4,
+          "maxLength": 32
         },
         "projectType": {
           "type": "string",
           "description": "Category/type of business (e.g. عيادة, مطعم)",
-          "maxLength": 100
+          "maxLength": 120
         },
         "projectName": {
           "type": "string",
           "description": "Desired or existing name of the project",
-          "maxLength": 150
+          "maxLength": 160
         },
-        "requestType": {
+        "logoBase64": {
           "type": "string",
-          "description": "Type of service requested",
-          "enum": ["موقع إنترنت", "تطبيق جوال", "موقع وتطبيق معاً", "عام"]
+          "description": "Compressed image data URL (WebP/PNG/JPEG/SVG) within Firestore size budget",
+          "maxLength": 250000
         },
-        "projectDescription": {
+        "logoUrl": {
           "type": "string",
-          "description": "Detailed project description",
-          "maxLength": 3000
-        },
-        "status": {
-          "type": "string",
-          "description": "Lifecycle processing status",
-          "enum": ["جديد", "قيد المتابعة", "مكتمل"]
+          "description": "Optional external/Storage HTTPS URL for the logo",
+          "maxLength": 1000
         },
         "logoFileName": {
           "type": "string",
           "description": "Original file name of the uploaded logo",
           "maxLength": 200
         },
+        "socialLinks": {
+          "type": "object",
+          "description": "Optional social media links for the client project",
+          "properties": {
+            "facebook": { "type": "string", "maxLength": 300 },
+            "instagram": { "type": "string", "maxLength": 300 },
+            "telegram": { "type": "string", "maxLength": 300 }
+          },
+          "required": ["facebook", "instagram", "telegram"]
+        },
+        "requestType": {
+          "type": "string",
+          "description": "Type of service requested",
+          "enum": ["موقع إنترنت", "تطبيق جوال", "موقع وتطبيق معاً"]
+        },
+        "projectDescription": {
+          "type": "string",
+          "description": "Detailed project description",
+          "maxLength": 4000
+        },
+        "voiceAudioBase64": {
+          "type": "string",
+          "description": "Compressed voice recording data URL within Firestore size budget",
+          "maxLength": 600000
+        },
+        "voiceAudioUrl": {
+          "type": "string",
+          "description": "Optional external/Storage HTTPS URL for the voice recording",
+          "maxLength": 1000
+        },
         "voiceDurationSeconds": {
           "type": "number",
-          "description": "Duration of voice recording in seconds"
+          "description": "Duration of voice recording in seconds (0-600)"
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle processing status",
+          "enum": ["جديد", "قيد المتابعة", "مكتمل", "مؤرشف"]
         }
       },
-      "required": ["name", "whatsappNumber", "requestType", "status"]
+      "required": [
+        "id",
+        "createdAt",
+        "name",
+        "whatsappNumber",
+        "countryCode",
+        "phoneNumber",
+        "projectType",
+        "projectName",
+        "logoBase64",
+        "logoUrl",
+        "logoFileName",
+        "socialLinks",
+        "requestType",
+        "projectDescription",
+        "voiceAudioBase64",
+        "voiceAudioUrl",
+        "voiceDurationSeconds",
+        "status"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Optional allowlist document for authorized admin UIDs",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["role"]
     }
   },
   "firestore": {
     "/submissions/{submissionId}": {
       "schema": "ProjectSubmission",
-      "description": "Client project inquiries and requests"
+      "description": "Client project inquiries and requests (public create, admin-only read/update/delete)"
+    },
+    "/admins/{userId}": {
+      "schema": "AdminUser",
+      "description": "Authorized admin user registry keyed by Firebase Auth UID"
     }
   }
 }

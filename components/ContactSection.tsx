@@ -24,21 +24,24 @@ import {
   Volume2,
 } from 'lucide-react';
 import { DotPattern } from '@/components/magic/dot-pattern';
-import { MagicCard } from '@/components/magic/magic-card';
 import { ContactSectionSkeleton } from '@/components/SectionSkeletons';
-import { ProjectSubmission } from '@/lib/submissions';
+import {
+  ProjectSubmission,
+  RequestType,
+  SUBMISSION_LIMITS,
+} from '@/lib/submissions';
 import { compressImageToDataUrl } from '@/lib/image';
 
 export const OWNER_WHATSAPP_NUMBER = '963953583220';
 export const OWNER_WHATSAPP_URL = 'https://wa.me/963953583220?s=t';
+
+const FIRESTORE_SUBMIT_TIMEOUT_MS = 15_000;
 
 interface ContactSectionProps {
   prefilledDesign?: string;
   sectionId?: string;
   isLoading?: boolean;
 }
-
-const STORAGE_BACKUP_KEY = 'fastcode_submissions_backup';
 
 const COUNTRY_CODES = [
   { code: '+963', label: 'سوريا (+963)', defaultPhone: '09' },
@@ -95,25 +98,7 @@ export default function ContactSection({
   );
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
 
-  // Pointer position for ambient glow
-  const sectionRef = useRef<HTMLElement>(null);
-  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(null);
-  const [isPointerIn, setIsPointerIn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (!sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    setPointerPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    });
-    setIsPointerIn(true);
-  };
-
-  const handlePointerLeave = () => {
-    setIsPointerIn(false);
-  };
 
   const showToast = (msg: string, type: 'success' | 'info' = 'success') => {
     setNotification({ msg, type });
@@ -151,8 +136,15 @@ export default function ContactSection({
         }
       }
 
-      const options = mimeType ? { mimeType } : undefined;
-      const mediaRecorder = new MediaRecorder(stream, options);
+      let mediaRecorder: MediaRecorder;
+      try {
+        const options: MediaRecorderOptions = mimeType
+          ? { mimeType, audioBitsPerSecond: 16_000 }
+          : { audioBitsPerSecond: 16_000 };
+        mediaRecorder = new MediaRecorder(stream, options);
+      } catch {
+        mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      }
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
@@ -169,9 +161,18 @@ export default function ContactSection({
         const reader = new FileReader();
         reader.readAsDataURL(audioBlob);
         reader.onloadend = () => {
-          const base64Data = reader.result as string;
+          const base64Data = String(reader.result || '');
+          if (base64Data.length > SUBMISSION_LIMITS.VOICE_BASE64_MAX) {
+            setVoiceAudioBase64(undefined);
+            setVoiceDuration(0);
+            setErrorMessage(
+              'حجم التسجيل الصوتي أكبر من الحد المسموح للحفظ السحابي. يرجى تسجيل رسالة أقصر أو إرسال الصوت مباشرة عبر واتساب.',
+            );
+            return;
+          }
           setVoiceAudioBase64(base64Data);
           setVoiceDuration(recordingDurationRef.current);
+          setErrorMessage('');
           showToast('تم حفظ التسجيل الصوتي بنجاح!', 'info');
         };
 
@@ -186,6 +187,10 @@ export default function ContactSection({
       timerIntervalRef.current = setInterval(() => {
         recordingDurationRef.current += 1;
         setRecordingDuration(recordingDurationRef.current);
+        if (recordingDurationRef.current >= SUBMISSION_LIMITS.VOICE_DURATION_MAX_SECONDS) {
+          stopRecording();
+          showToast('تم إيقاف التسجيل تلقائياً عند الحد الأقصى (3 دقائق).', 'info');
+        }
       }, 1000);
     } catch (err: unknown) {
       console.error('Error accessing microphone:', err);
@@ -233,9 +238,17 @@ export default function ContactSection({
       return;
     }
 
-    const compressedDataUrl = await compressImageToDataUrl(file, 512, 0.82);
+    const compressedDataUrl = await compressImageToDataUrl(file, 384, 0.78, 220_000);
+    if (compressedDataUrl.length > SUBMISSION_LIMITS.LOGO_BASE64_MAX) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setErrorMessage(
+        'حجم ملف الشعار بعد الضغط ما زال كبيراً جداً للحفظ المباشر. يرجى اختيار صورة PNG أو JPG أصغر حجماً أو إرسال الشعار عبر واتساب.',
+      );
+      return;
+    }
+
     setLogoBase64(compressedDataUrl);
-    setLogoFileName(file.name);
+    setLogoFileName(file.name.slice(0, SUBMISSION_LIMITS.LOGO_FILE_NAME_MAX));
     setErrorMessage('');
     showToast('تم تحميل صورة الشعار بنجاح!', 'info');
   };
@@ -252,128 +265,124 @@ export default function ContactSection({
   // Direct WhatsApp Link to owner
   const directWhatsAppUrl = OWNER_WHATSAPP_URL;
 
-  // Action: Submit Form (Strict Firestore Cloud Persistence + API Backup)
+  // Action: Submit Form (Strict Cloud Firestore Single Source of Truth)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!name.trim()) {
-      setErrorMessage('يرجى كتابة الاسم الكامل.');
+    const trimmedName = name.trim();
+    const trimmedPhone = phoneNumber.trim();
+    if (trimmedName.length < SUBMISSION_LIMITS.NAME_MIN) {
+      setErrorMessage('يرجى كتابة الاسم الكامل (حرفان على الأقل).');
       return;
     }
 
-    if (!phoneNumber.trim() || phoneNumber.length < 5) {
+    if (trimmedPhone.length < SUBMISSION_LIMITS.PHONE_MIN || fullWhatsAppNumber.length < SUBMISSION_LIMITS.WHATSAPP_MIN) {
       setErrorMessage('يرجى إدخال رقم واتساب صحيح للتواصل.');
       return;
     }
 
-    setIsSubmitting(true);
+    if (isRecording) {
+      setErrorMessage('يرجى إيقاف التسجيل الصوتي أولاً قبل إرسال الطلب.');
+      return;
+    }
+
+    const safeLogo = logoBase64 || '';
+    const safeVoice = voiceAudioBase64 || '';
+
+    if (safeLogo.length > SUBMISSION_LIMITS.LOGO_BASE64_MAX) {
+      setErrorMessage(
+        'حجم صورة الشعار يتجاوز الحد المسموح به. يرجى إزالة الصورة أو اختيار صورة أصغر، أو إرسالها مباشرة عبر واتساب.',
+      );
+      return;
+    }
+
+    if (safeVoice.length > SUBMISSION_LIMITS.VOICE_BASE64_MAX) {
+      setErrorMessage(
+        'حجم التسجيل الصوتي يتجاوز الحد المسموح به. يرجى تسجيل رسالة أقصر أو حذف الصوت وإرساله مباشرة عبر واتساب.',
+      );
+      return;
+    }
 
     const subId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const submissionPayload: ProjectSubmission = {
+    const normalizedRequestType: RequestType =
+      requestType === 'موقع إنترنت' || requestType === 'تطبيق جوال' || requestType === 'موقع وتطبيق معاً'
+        ? requestType
+        : 'موقع وتطبيق معاً';
+
+    const sizeCheckPayload: ProjectSubmission = {
       id: subId,
       createdAt: new Date().toISOString(),
-      name: name.trim(),
-      whatsappNumber: fullWhatsAppNumber,
-      countryCode,
-      phoneNumber: phoneNumber.trim(),
-      projectType: projectType.trim() || 'عام',
-      projectName: projectName.trim() || 'مشروع مخصص',
-      logoBase64: logoBase64 || '',
-      logoFileName: logoFileName || '',
+      name: trimmedName.slice(0, SUBMISSION_LIMITS.NAME_MAX),
+      whatsappNumber: fullWhatsAppNumber.slice(0, SUBMISSION_LIMITS.WHATSAPP_MAX),
+      countryCode: countryCode.trim().slice(0, SUBMISSION_LIMITS.COUNTRY_CODE_MAX),
+      phoneNumber: trimmedPhone.slice(0, SUBMISSION_LIMITS.PHONE_MAX),
+      projectType: (projectType.trim() || 'عام').slice(0, SUBMISSION_LIMITS.PROJECT_TYPE_MAX),
+      projectName: (projectName.trim() || 'مشروع مخصص').slice(0, SUBMISSION_LIMITS.PROJECT_NAME_MAX),
+      logoBase64: safeLogo,
+      logoUrl: '',
+      logoFileName: (logoFileName || '').trim().slice(0, SUBMISSION_LIMITS.LOGO_FILE_NAME_MAX),
       socialLinks: {
-        facebook: facebook.trim() || '',
-        instagram: instagram.trim() || '',
-        telegram: telegram.trim() || '',
+        facebook: facebook.trim().slice(0, SUBMISSION_LIMITS.SOCIAL_LINK_MAX),
+        instagram: instagram.trim().slice(0, SUBMISSION_LIMITS.SOCIAL_LINK_MAX),
+        telegram: telegram.trim().slice(0, SUBMISSION_LIMITS.SOCIAL_LINK_MAX),
       },
-      requestType: (requestType as 'موقع إنترنت' | 'تطبيق جوال' | 'موقع وتطبيق معاً') || 'موقع وتطبيق معاً',
-      projectDescription: projectDescription.trim(),
-      voiceAudioBase64: voiceAudioBase64 || '',
-      voiceDurationSeconds: voiceDuration || 0,
+      requestType: normalizedRequestType,
+      projectDescription: projectDescription.trim().slice(0, SUBMISSION_LIMITS.DESCRIPTION_MAX),
+      voiceAudioBase64: safeVoice,
+      voiceAudioUrl: '',
+      voiceDurationSeconds: Math.max(
+        0,
+        Math.min(SUBMISSION_LIMITS.VOICE_DURATION_MAX_SECONDS, Math.round(voiceDuration || 0)),
+      ),
       status: 'جديد',
     };
 
-    const MAX_FIRESTORE_BYTES = 900_000;
-    const estimateBytes = (obj: ProjectSubmission) => new TextEncoder().encode(JSON.stringify(obj)).length;
+    const estimatedBytes = new TextEncoder().encode(JSON.stringify(sizeCheckPayload)).length;
+    if (estimatedBytes > SUBMISSION_LIMITS.TOTAL_PAYLOAD_BYTES_MAX) {
+      setErrorMessage(
+        'إجمالي حجم المرفقات (الشعار + التسجيل الصوتي) يتجاوز حد المستند السحابي. يرجى تقليل مدة التسجيل أو حجم الشعار، أو التواصل معنا مباشرة عبر واتساب لإرسال المرفقات.',
+      );
+      return;
+    }
 
-    let firestoreSaved = false;
-    let apiSaved = false;
+    setIsSubmitting(true);
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
     try {
-      // 1. Send directly to Google Cloud Firestore for instant worldwide delivery
-      let firestorePayload: ProjectSubmission = submissionPayload;
-      if (estimateBytes(firestorePayload) > MAX_FIRESTORE_BYTES) {
-        const dropped: string[] = [];
-        firestorePayload = { ...submissionPayload };
-        if (firestorePayload.voiceAudioBase64) {
-          firestorePayload.voiceAudioBase64 = '';
-          dropped.push('التسجيل الصوتي');
-        }
-        if (estimateBytes(firestorePayload) > MAX_FIRESTORE_BYTES && firestorePayload.logoBase64) {
-          firestorePayload.logoBase64 = '';
-          dropped.push('صورة الشعار');
-        }
-        if (dropped.length > 0) {
-          firestorePayload.projectDescription = [
-            firestorePayload.projectDescription,
-            `[ملاحظة: تعذر إرفاق (${dropped.join(' و ')}) بسبب تجاوز الحد السحابي، يرجى استلامه من العميل عبر واتساب]`,
-          ]
-            .filter(Boolean)
-            .join('\n');
-        }
-      }
-
-      try {
-        const [{ getClientDb }, { doc, setDoc }] = await Promise.all([
+      const [{ getClientDb }, { logFirestoreError, getFriendlyFirestoreErrorMessage, OperationType }, { doc, setDoc, serverTimestamp }] =
+        await Promise.all([
           import('@/lib/firebase'),
+          import('@/lib/firestoreErrors'),
           import('firebase/firestore'),
         ]);
-        await setDoc(doc(getClientDb(), 'submissions', subId), firestorePayload);
-        firestoreSaved = true;
+
+      const firestorePayload = {
+        ...sizeCheckPayload,
+        createdAt: serverTimestamp(),
+      };
+
+      const writePromise = setDoc(doc(getClientDb(), 'submissions', subId), firestorePayload);
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutHandle = setTimeout(() => {
+          reject(new Error('REQUEST_TIMEOUT: Firestore write timed out after 15s'));
+        }, FIRESTORE_SUBMIT_TIMEOUT_MS);
+      });
+
+      try {
+        await Promise.race([writePromise, timeoutPromise]);
+        setIsSubmitted(true);
       } catch (firestoreErr) {
-        console.warn('Firestore direct write notice:', firestoreErr);
+        logFirestoreError(firestoreErr, OperationType.CREATE, `submissions/${subId}`);
+        setErrorMessage(getFriendlyFirestoreErrorMessage(firestoreErr, 'submit'));
       }
-
-      // 2. Also register in Backend Database API
-      try {
-        const apiRes = await fetch('/api/submissions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(submissionPayload),
-        });
-        if (apiRes.ok) {
-          apiSaved = true;
-        }
-      } catch (apiErr) {
-        console.warn('API backend save notice:', apiErr);
-      }
-
-      // 3. Keep client backup in LocalStorage (avoid failing silently on quota exceeded)
-      try {
-        const existingRaw = localStorage.getItem(STORAGE_BACKUP_KEY);
-        const existing: ProjectSubmission[] = existingRaw ? JSON.parse(existingRaw) : [];
-        localStorage.setItem(
-          STORAGE_BACKUP_KEY,
-          JSON.stringify([firestorePayload, ...existing].slice(0, 10)),
-        );
-      } catch {
-        // ignore quota errors
-      }
-
-      if (!firestoreSaved && !apiSaved) {
-        setErrorMessage(
-          'تعذر إرسال طلبك إلى الخادم حالياً. يرجى التحقق من الاتصال بالإنترنت وإعادة المحاولة أو التواصل معنا مباشرة عبر واتساب.',
-        );
-        return;
-      }
-
-      setIsSubmitted(true);
     } catch (err: unknown) {
-      console.error('Submit error:', err);
+      console.error('Submit initialization error:', err);
       setErrorMessage(
-        'حدث خطأ غير متوقع أثناء إرسال الطلب. يرجى المحاولة مجدداً أو التواصل معنا مباشرة عبر واتساب.',
+        'تعذر تهيئة الاتصال بقاعدة البيانات السحابية. يرجى إعادة المحاولة أو التواصل معنا مباشرة عبر واتساب.',
       );
     } finally {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
       setIsSubmitting(false);
     }
   };
@@ -400,24 +409,9 @@ export default function ContactSection({
 
   return (
     <section
-      ref={sectionRef}
       id={sectionId || undefined}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className="pt-24 pb-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-8 relative isolate overflow-hidden bg-[#0A0A0A] scroll-mt-24 sm:scroll-mt-28 lg:scroll-mt-32"
+      className="pt-7 pb-14 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24 px-4 sm:px-6 lg:px-8 relative isolate overflow-hidden bg-[#0A0A0A] scroll-mt-[68px] sm:scroll-mt-[84px]"
     >
-      {/* Dynamic Ambient Aura following pointer */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-300"
-        style={{
-          opacity: isPointerIn && pointerPos ? 1 : 0,
-          background: pointerPos
-            ? `radial-gradient(550px circle at ${pointerPos.x}px ${pointerPos.y}px, rgba(34, 211, 238, 0.16), rgba(168, 85, 247, 0.14), rgba(236, 72, 153, 0.09), transparent 70%)`
-            : 'none',
-        }}
-      />
-
       <DotPattern
         width={28}
         height={28}
@@ -501,11 +495,11 @@ export default function ContactSection({
         </div>
       )}
 
-      <div className="max-w-4xl mx-auto space-y-10 sm:space-y-12">
+      <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
         {/* Section Header */}
         <div className="text-center space-y-4">
-          <div className="group/header-badge relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-purple-300 transition-all duration-300 hover:border-purple-400/50 hover:shadow-[0_0_24px_rgba(168,85,247,0.35)] cursor-default">
-            <Sparkles className="size-3.5 text-cyan-400 transition-transform group-hover/header-badge:rotate-12" />
+          <div className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-purple-300 cursor-default">
+            <Sparkles className="size-3.5 text-cyan-400" />
             <span className="relative z-10">ابدأ الآن</span>
             <span className="relative z-10 text-[#FFFFFF]">·</span>
             <span className="relative z-10">استشارة ودراسة فنية مجانية</span>
@@ -520,15 +514,8 @@ export default function ContactSection({
           </p>
         </div>
 
-        {/* Main Form Card with reactive multi-color border & glow */}
-        <MagicCard
-          className="contact-form-card rounded-3xl [--color-background:#111116] [--color-border:rgba(255,255,255,0.08)] overflow-hidden break-words [word-wrap:break-word] shadow-2xl shadow-purple-950/40"
-          gradientFrom="#00F0FF"
-          gradientTo="#EC4899"
-          gradientColor="#8B5CF6"
-          gradientSize={360}
-          gradientOpacity={0.16}
-        >
+        {/* Main Form Card */}
+        <div className="contact-form-card rounded-3xl border border-white/10 bg-[#111116] overflow-hidden break-words [word-wrap:break-word] shadow-2xl shadow-black/50">
           <div className="relative p-4 sm:p-8 lg:p-10 space-y-6">
             {/* Top Bar inside Card: Subtitle + Compact WhatsApp button on the corner */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-white/10">
@@ -600,9 +587,23 @@ export default function ContactSection({
               /* Main Form UI */
               <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
                 {errorMessage && (
-                  <div className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 p-3.5 text-xs font-medium text-rose-300">
-                    <AlertCircle className="size-4 shrink-0 text-rose-400" />
-                    <span>{errorMessage}</span>
+                  <div
+                    role="alert"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/15 p-3.5 text-xs font-medium text-rose-200"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="size-4 shrink-0 text-rose-400 mt-0.5" />
+                      <span className="leading-relaxed">{errorMessage}</span>
+                    </div>
+                    <a
+                      href={directWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-[11px] font-bold text-white transition-colors"
+                    >
+                      <MessageCircle className="size-3.5" />
+                      <span>تواصل مباشر عبر واتساب</span>
+                    </a>
                   </div>
                 )}
 
@@ -613,20 +614,16 @@ export default function ContactSection({
                     <label htmlFor="name" className="block text-xs font-semibold text-[#FFFFFF]">
                       1. الاسم الكامل <span className="text-rose-400">*</span>
                     </label>
-                    <div className="group/field relative rounded-2xl transition-all duration-300">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-65 group-focus-within/field:opacity-85" />
-                      <div className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-cyan-400/70 via-purple-400/70 to-pink-400/70 opacity-0 transition-opacity duration-300 group-hover/field:opacity-80 group-focus-within/field:opacity-100" />
-                      <div className="relative rounded-2xl bg-[#0c0c11]">
-                        <input
-                          id="name"
-                          type="text"
-                          required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="مثال: أحمد عبد الله"
-                          className="w-full bg-transparent border border-white/10 group-hover/field:border-transparent group-focus-within/field:border-transparent rounded-2xl px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-all font-tajawal"
-                        />
-                      </div>
+                    <div className="relative rounded-2xl bg-[#0c0c11]">
+                      <input
+                        id="name"
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="مثال: أحمد عبد الله"
+                        className="w-full bg-transparent border border-white/10 focus:border-white/30 rounded-2xl px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-colors font-tajawal"
+                      />
                     </div>
                   </div>
 
@@ -635,10 +632,7 @@ export default function ContactSection({
                     <label htmlFor="phoneNumber" className="block text-xs font-semibold text-[#FFFFFF]">
                       2. رقم الواتساب <span className="text-rose-400">*</span>
                     </label>
-                    <div className="group/field relative rounded-2xl transition-all duration-300">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-65 group-focus-within/field:opacity-85" />
-                      <div className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-cyan-400/70 via-purple-400/70 to-pink-400/70 opacity-0 transition-opacity duration-300 group-hover/field:opacity-80 group-focus-within/field:opacity-100" />
-                      <div className="relative flex items-center rounded-2xl bg-[#0c0c11] border border-white/10 group-hover/field:border-transparent group-focus-within/field:border-transparent overflow-hidden">
+                    <div className="relative flex items-center rounded-2xl bg-[#0c0c11] border border-white/10 focus-within:border-white/30 transition-colors overflow-hidden">
                         {/* Country code selector */}
                         <select
                           value={countryCode}
@@ -669,7 +663,6 @@ export default function ContactSection({
                           placeholder="09xxxxxxxx"
                           className="w-full bg-transparent px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none font-mono text-right"
                         />
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -681,19 +674,15 @@ export default function ContactSection({
                     <label htmlFor="projectName" className="block text-xs font-semibold text-[#FFFFFF]">
                       3. اسم المشروع
                     </label>
-                    <div className="group/field relative rounded-2xl transition-all duration-300">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-65 group-focus-within/field:opacity-85" />
-                      <div className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-cyan-400/70 via-purple-400/70 to-pink-400/70 opacity-0 transition-opacity duration-300 group-hover/field:opacity-80 group-focus-within/field:opacity-100" />
-                      <div className="relative rounded-2xl bg-[#0c0c11]">
-                        <input
-                          id="projectName"
-                          type="text"
-                          value={projectName}
-                          onChange={(e) => setProjectName(e.target.value)}
-                          placeholder="مثال: كافيه الياسمين / مركز الشفاء"
-                          className="w-full bg-transparent border border-white/10 group-hover/field:border-transparent group-focus-within/field:border-transparent rounded-2xl px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-all font-tajawal"
-                        />
-                      </div>
+                    <div className="relative rounded-2xl bg-[#0c0c11]">
+                      <input
+                        id="projectName"
+                        type="text"
+                        value={projectName}
+                        onChange={(e) => setProjectName(e.target.value)}
+                        placeholder="مثال: كافيه الياسمين / مركز الشفاء"
+                        className="w-full bg-transparent border border-white/10 focus:border-white/30 rounded-2xl px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-colors font-tajawal"
+                      />
                     </div>
                   </div>
 
@@ -702,19 +691,15 @@ export default function ContactSection({
                     <label htmlFor="projectType" className="block text-xs font-semibold text-[#FFFFFF]">
                       4. نوع المشروع وتخصصه
                     </label>
-                    <div className="group/field relative rounded-2xl transition-all duration-300">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-65 group-focus-within/field:opacity-85" />
-                      <div className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-cyan-400/70 via-purple-400/70 to-pink-400/70 opacity-0 transition-opacity duration-300 group-hover/field:opacity-80 group-focus-within/field:opacity-100" />
-                      <div className="relative rounded-2xl bg-[#0c0c11]">
-                        <input
-                          id="projectType"
-                          type="text"
-                          value={projectType}
-                          onChange={(e) => setProjectType(e.target.value)}
-                          placeholder="مثال: مطعم، مدرسة، عيادة، متجر..."
-                          className="w-full bg-transparent border border-white/10 group-hover/field:border-transparent group-focus-within/field:border-transparent rounded-2xl px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-all font-tajawal"
-                        />
-                      </div>
+                    <div className="relative rounded-2xl bg-[#0c0c11]">
+                      <input
+                        id="projectType"
+                        type="text"
+                        value={projectType}
+                        onChange={(e) => setProjectType(e.target.value)}
+                        placeholder="مثال: مطعم، مدرسة، عيادة، متجر..."
+                        className="w-full bg-transparent border border-white/10 focus:border-white/30 rounded-2xl px-3.5 py-3 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-colors font-tajawal"
+                      />
                     </div>
                   </div>
                 </div>
@@ -795,48 +780,39 @@ export default function ContactSection({
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     {/* Facebook */}
-                    <div className="group/field relative rounded-2xl transition-all duration-300">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-blue-500/50 via-cyan-400/40 to-purple-500/40 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-50 group-focus-within/field:opacity-75" />
-                      <div className="relative flex items-center rounded-2xl border border-white/10 bg-[#0c0c11] px-3.5 py-3 text-xs sm:text-sm text-white group-focus-within/field:border-blue-400/60 transition-colors">
-                        <Facebook className="size-4 text-blue-400 shrink-0 ml-2.5" />
-                        <input
-                          type="text"
-                          value={facebook}
-                          onChange={(e) => setFacebook(e.target.value)}
-                          placeholder="رابط صفحة الفيسبوك"
-                          className="w-full bg-transparent placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-tajawal"
-                        />
-                      </div>
+                    <div className="relative flex items-center rounded-2xl border border-white/10 bg-[#0c0c11] px-3.5 py-3 text-xs sm:text-sm text-white focus-within:border-white/30 transition-colors">
+                      <Facebook className="size-4 text-blue-400 shrink-0 ml-2.5" />
+                      <input
+                        type="text"
+                        value={facebook}
+                        onChange={(e) => setFacebook(e.target.value)}
+                        placeholder="رابط صفحة الفيسبوك"
+                        className="w-full bg-transparent placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-tajawal"
+                      />
                     </div>
 
                     {/* Instagram */}
-                    <div className="group/field relative rounded-2xl transition-all duration-300">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500/50 via-purple-500/40 to-amber-400/40 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-50 group-focus-within/field:opacity-75" />
-                      <div className="relative flex items-center rounded-2xl border border-white/10 bg-[#0c0c11] px-3.5 py-3 text-xs sm:text-sm text-white group-focus-within/field:border-pink-400/60 transition-colors">
-                        <Instagram className="size-4 text-pink-400 shrink-0 ml-2.5" />
-                        <input
-                          type="text"
-                          value={instagram}
-                          onChange={(e) => setInstagram(e.target.value)}
-                          placeholder="رابط حساب الإنستغرام"
-                          className="w-full bg-transparent placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-tajawal"
-                        />
-                      </div>
+                    <div className="relative flex items-center rounded-2xl border border-white/10 bg-[#0c0c11] px-3.5 py-3 text-xs sm:text-sm text-white focus-within:border-white/30 transition-colors">
+                      <Instagram className="size-4 text-pink-400 shrink-0 ml-2.5" />
+                      <input
+                        type="text"
+                        value={instagram}
+                        onChange={(e) => setInstagram(e.target.value)}
+                        placeholder="رابط حساب الإنستغرام"
+                        className="w-full bg-transparent placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-tajawal"
+                      />
                     </div>
 
                     {/* Telegram (Full balanced width below to avoid cramping) */}
-                    <div className="group/field relative rounded-2xl transition-all duration-300 sm:col-span-2">
-                      <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400/50 via-blue-500/40 to-purple-500/40 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-50 group-focus-within/field:opacity-75" />
-                      <div className="relative flex items-center rounded-2xl border border-white/10 bg-[#0c0c11] px-3.5 py-3 text-xs sm:text-sm text-white group-focus-within/field:border-cyan-400/60 transition-colors">
-                        <Send className="size-4 text-cyan-400 shrink-0 ml-2.5" />
-                        <input
-                          type="text"
-                          value={telegram}
-                          onChange={(e) => setTelegram(e.target.value)}
-                          placeholder="معرف أو رابط التليغرام (مثال: @username)"
-                          className="w-full bg-transparent placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-tajawal"
-                        />
-                      </div>
+                    <div className="relative flex items-center rounded-2xl border border-white/10 bg-[#0c0c11] px-3.5 py-3 text-xs sm:text-sm text-white focus-within:border-white/30 transition-colors sm:col-span-2">
+                      <Send className="size-4 text-cyan-400 shrink-0 ml-2.5" />
+                      <input
+                        type="text"
+                        value={telegram}
+                        onChange={(e) => setTelegram(e.target.value)}
+                        placeholder="معرف أو رابط التليغرام (مثال: @username)"
+                        className="w-full bg-transparent placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-tajawal"
+                      />
                     </div>
                   </div>
                 </div>
@@ -944,21 +920,17 @@ export default function ContactSection({
                   )}
 
                   {/* Textarea container */}
-                  <div className="group/field relative rounded-2xl transition-all duration-300">
-                    <div className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 opacity-0 blur-md transition-opacity duration-300 group-hover/field:opacity-65 group-focus-within/field:opacity-85" />
-                    <div className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-cyan-400/70 via-purple-400/70 to-pink-400/70 opacity-0 transition-opacity duration-300 group-hover/field:opacity-80 group-focus-within/field:opacity-100" />
-                    <div className="relative rounded-2xl bg-[#0c0c11]">
-                      <textarea
-                        id="description"
-                        rows={4}
-                        value={projectDescription}
-                        onFocus={() => setIsDescriptionFocused(true)}
-                        onBlur={() => setIsDescriptionFocused(false)}
-                        onChange={(e) => setProjectDescription(e.target.value)}
-                        placeholder="صف فكرة موقعك أو تطبيقك، الميزات المطلوبة، الصفحات، والوقت المستهدف للإطلاق..."
-                        className="w-full bg-transparent border border-white/10 group-hover/field:border-transparent group-focus-within/field:border-transparent rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-all resize-none leading-relaxed font-tajawal"
-                      />
-                    </div>
+                  <div className="relative rounded-2xl bg-[#0c0c11]">
+                    <textarea
+                      id="description"
+                      rows={4}
+                      value={projectDescription}
+                      onFocus={() => setIsDescriptionFocused(true)}
+                      onBlur={() => setIsDescriptionFocused(false)}
+                      onChange={(e) => setProjectDescription(e.target.value)}
+                      placeholder="صف فكرة موقعك أو تطبيقك، الميزات المطلوبة، الصفحات، والوقت المستهدف للإطلاق..."
+                      className="w-full bg-transparent border border-white/10 focus:border-white/30 rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm text-[#FFFFFF] placeholder-zinc-500 focus:outline-none transition-colors resize-none leading-relaxed font-tajawal"
+                    />
                   </div>
 
                   {/* Audio Player State if recorded (Requirement 4: أزرار حذف وإعادة تسجيل) */}
@@ -1040,7 +1012,7 @@ export default function ContactSection({
               </form>
             )}
           </div>
-        </MagicCard>
+        </div>
       </div>
     </section>
   );

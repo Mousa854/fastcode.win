@@ -15,11 +15,71 @@ const NAV_LINKS = [
   { label: 'تواصل معي', href: '#contact' },
 ];
 
+const LOGO_SRC = '/assets/fastcode-logo.png';
+const MAX_LOGO_RETRIES = 2;
+
 export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
+  const [logoStatus, setLogoStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [logoRetry, setLogoRetry] = useState(0);
   const logoClicksRef = useRef<number[]>([]);
+  const logoImgRef = useRef<HTMLImageElement | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const logoSrc = logoRetry > 0 ? `${LOGO_SRC}?retry=${logoRetry}` : LOGO_SRC;
+
+  useEffect(() => {
+    const img = logoImgRef.current;
+    if (!img) return;
+
+    if (img.complete) {
+      const raf = requestAnimationFrame(() => {
+        if (img.naturalWidth > 0) {
+          setLogoStatus('loaded');
+        } else {
+          setLogoStatus('error');
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [logoSrc]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      if (logoStatus === 'error') {
+        setLogoStatus('loading');
+        setLogoRetry((prev) => prev + 1);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, [logoStatus]);
+
+  const handleLogoLoad = () => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    setLogoStatus('loaded');
+  };
+
+  const handleLogoError = () => {
+    if (logoRetry < MAX_LOGO_RETRIES && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      const delay = logoRetry === 0 ? 1500 : 4000;
+      setLogoStatus('loading');
+      retryTimerRef.current = setTimeout(() => {
+        setLogoRetry((prev) => prev + 1);
+      }, delay);
+      return;
+    }
+    setLogoStatus('error');
+  };
 
   const registerLogoTap = (e: React.SyntheticEvent) => {
     const now = Date.now();
@@ -53,36 +113,110 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const navLockRef = useRef<{ href: string; targetY: number; until: number } | null>(null);
+
   useEffect(() => {
-    const sections = NAV_LINKS.map((link) =>
-      document.getElementById(link.href.slice(1)),
-    ).filter((section): section is HTMLElement => Boolean(section));
+    let rafId: number | null = null;
 
-    if (!sections.length) return;
+    const getSections = () =>
+      NAV_LINKS.map((link) => ({
+        href: link.href,
+        el: document.getElementById(link.href.slice(1)),
+      })).filter((item): item is { href: string; el: HTMLElement } => Boolean(item.el));
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    const updateActiveSection = () => {
+      rafId = null;
+      const sections = getSections();
+      if (!sections.length) return;
 
-        if (visible) setActiveHref(`#${visible.target.id}`);
-      },
-      { rootMargin: '-35% 0px -55% 0px', threshold: [0, 0.2, 0.5] },
-    );
+      const lock = navLockRef.current;
+      if (lock) {
+        const arrived = Math.abs(window.scrollY - lock.targetY) <= 12;
+        if (Date.now() < lock.until && !arrived) {
+          setActiveHref((prev) => (prev === lock.href ? prev : lock.href));
+          return;
+        }
+        navLockRef.current = null;
+      }
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+      const scrollY = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      let nextHref = sections[0].href;
+
+      if (scrollY <= 40) {
+        nextHref = '#top';
+      } else if (scrollY + window.innerHeight >= docHeight - 40) {
+        nextHref = sections[sections.length - 1].href;
+      } else {
+        const scrolledNavHeight = window.innerWidth >= 640 ? 84 : 68;
+        const probeY = scrolledNavHeight + Math.min(window.innerHeight * 0.22, 160);
+
+        for (const section of sections) {
+          if (section.el.getBoundingClientRect().top <= probeY) {
+            nextHref = section.href;
+          }
+        }
+      }
+
+      setActiveHref((prev) => (prev === nextHref ? prev : nextHref));
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    const unlockNav = () => {
+      navLockRef.current = null;
+    };
+
+    const handleHashChange = () => {
+      unlockNav();
+      scheduleUpdate();
+    };
+
+    scheduleUpdate();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('wheel', unlockNav, { passive: true });
+    window.addEventListener('touchstart', unlockNav, { passive: true });
+    window.addEventListener('hashchange', handleHashChange);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('wheel', unlockNav);
+      window.removeEventListener('touchstart', unlockNav);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, []);
 
   const handleNavClick = (href: string, e?: React.MouseEvent) => {
     setMobileMenuOpen(false);
     if (href.startsWith('#')) {
       const targetId = href.slice(1);
+      if (targetId === 'top') {
+        e?.preventDefault();
+        navLockRef.current = { href: '#top', targetY: 0, until: Date.now() + 900 };
+        setActiveHref('#top');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof window !== 'undefined') {
+          window.history.pushState(null, '', href);
+        }
+        return;
+      }
       const targetEl = document.getElementById(targetId);
       if (targetEl) {
         e?.preventDefault();
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const scrolledNavHeight = window.innerWidth >= 640 ? 84 : 68;
+        const targetTop = Math.max(
+          0,
+          Math.round(targetEl.getBoundingClientRect().top + window.scrollY - scrolledNavHeight),
+        );
+        navLockRef.current = { href, targetY: targetTop, until: Date.now() + 900 };
+        setActiveHref(href);
+        window.scrollTo({ top: targetTop, behavior: 'smooth' });
         if (typeof window !== 'undefined') {
           window.history.pushState(null, '', href);
         }
@@ -117,15 +251,40 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
             className="group flex shrink-0 items-center gap-2 select-none cursor-pointer"
             aria-label="Fast-Code"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/assets/fastcode-logo.png"
-              alt="شعار Fast-Code"
-              width={877}
-              height={845}
-              decoding="async"
-              className="h-11 sm:h-13 w-auto shrink-0 object-contain transition-transform duration-200 group-hover:scale-105"
-            />
+            <span
+              className="relative inline-flex h-11 sm:h-13 aspect-[877/845] shrink-0 items-center justify-center overflow-hidden rounded-xl"
+              aria-busy={logoStatus === 'loading'}
+            >
+              {logoStatus === 'loading' && (
+                <span
+                  aria-hidden="true"
+                  className="skeleton-shimmer-dark pointer-events-none absolute inset-0 rounded-xl"
+                />
+              )}
+              {logoStatus === 'error' && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-xl border border-white/10 bg-white/[0.04]"
+                />
+              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                ref={logoImgRef}
+                src={logoSrc}
+                alt="شعار Fast-Code"
+                width={877}
+                height={845}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                onLoad={handleLogoLoad}
+                onError={handleLogoError}
+                className={cn(
+                  'relative z-10 h-full w-full object-contain transition-[opacity,transform] duration-200 ease-out group-hover:scale-105',
+                  logoStatus === 'error' ? 'opacity-0' : 'opacity-100',
+                )}
+              />
+            </span>
             <span className="flex shrink-0 flex-col leading-none">
               <span className="whitespace-nowrap font-kufi text-sm sm:text-base font-bold tracking-tight text-white">
                 Fast-Code
@@ -156,8 +315,9 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
                   {isActive && (
                     <motion.span
                       layoutId="nav-active"
-                      className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-l from-purple-400 to-cyan-400"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-l from-purple-400 to-cyan-400"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     />
                   )}
                 </a>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
@@ -10,6 +10,7 @@ import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 import { AdminModalSkeleton } from '@/components/SectionSkeletons';
 import { ScrollProgress } from '@/components/magic/scroll-progress';
+import { PENDING_ADMIN_REDIRECT_KEY } from '@/lib/firebase';
 
 // Lazy-load SecretAdminModal strictly on demand (never loaded until opened)
 const SecretAdminModal = dynamic(() => import('@/components/SecretAdminModal'), {
@@ -20,6 +21,20 @@ const SecretAdminModal = dynamic(() => import('@/components/SecretAdminModal'), 
 export default function HomePage() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [hasOpenedAdmin, setHasOpenedAdmin] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(PENDING_ADMIN_REDIRECT_KEY) === '1') {
+        window.sessionStorage.removeItem(PENDING_ADMIN_REDIRECT_KEY);
+        queueMicrotask(() => {
+          setHasOpenedAdmin(true);
+          setIsAdminModalOpen(true);
+        });
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
 
   const handleOpenSecretAdmin = () => {
     setHasOpenedAdmin(true);

@@ -38,7 +38,10 @@ export async function exportOrderToPdf(sub: ProjectSubmission) {
 
     doc.setFontSize(8.5);
     doc.setTextColor(200, 200, 210);
-    const dateFormatted = new Date(sub.createdAt).toLocaleString('en-GB');
+    const parsedDate = new Date(sub.createdAt);
+    const dateFormatted = Number.isNaN(parsedDate.getTime())
+      ? String(sub.createdAt || '-')
+      : parsedDate.toLocaleString('en-GB');
     doc.text(`Order ID: ${sub.id}`, 16, 34);
     doc.text(`Date: ${dateFormatted}`, pageWidth - 16, 34, { align: 'right' });
 
@@ -66,13 +69,15 @@ export async function exportOrderToPdf(sub: ProjectSubmission) {
 
     doc.text(`Request Type: ${sub.requestType}`, pageWidth / 2 + 10, currentY + 18);
     doc.text(`Status: ${sub.status || 'New'}`, pageWidth / 2 + 10, currentY + 26);
+    const hasVoice = Boolean(sub.voiceAudioBase64 || sub.voiceAudioUrl);
+    const hasLogo = Boolean(sub.logoBase64 || sub.logoUrl);
     doc.text(
-      `Voice Note: ${sub.voiceAudioBase64 ? 'Recorded (Available in Portal)' : 'None'}`,
+      `Voice Note: ${hasVoice ? 'Recorded (Available in Portal)' : 'None'}`,
       pageWidth / 2 + 10,
       currentY + 34,
     );
     doc.text(
-      `Logo Attached: ${sub.logoBase64 ? 'Yes (Rendered Below)' : 'None'}`,
+      `Logo Attached: ${hasLogo ? 'Yes (Rendered Below)' : 'None'}`,
       pageWidth / 2 + 10,
       currentY + 42,
     );
@@ -167,25 +172,31 @@ export async function exportOrderToPdf(sub: ProjectSubmission) {
  */
 export function exportAllToExcel(submissions: ProjectSubmission[]) {
   try {
-    const dataRows = submissions.map((s, index) => ({
-      '#': index + 1,
-      'المعرف (ID)': s.id,
-      'تاريخ التقديم': new Date(s.createdAt).toLocaleString('ar-SY'),
-      'اسم العميل': s.name,
-      'رقم الواتساب': s.whatsappNumber,
-      'نوع المشروع': s.projectType || 'عام',
-      'اسم المشروع': s.projectName || 'غير محدد',
-      'نوع الطلب': s.requestType,
-      'فيسبوك': s.socialLinks?.facebook || '-',
-      'إنستغرام': s.socialLinks?.instagram || '-',
-      'تليغرام': s.socialLinks?.telegram || '-',
-      'وصف المشروع والمتطلبات': s.projectDescription || '-',
-      'تسجيل صوتي': s.voiceAudioBase64 ? 'نعم (متاح)' : 'لا',
-      'مدة الصوت (ثانية)': s.voiceDurationSeconds ? `${s.voiceDurationSeconds}s` : '-',
-      'صورة اللوجو': s.logoBase64 ? 'نعم (مرفق)' : 'لا',
-      'اسم ملف اللوجو': s.logoFileName || '-',
-      'الحالة': s.status || 'جديد',
-    }));
+    const dataRows = submissions.map((s, index) => {
+      const parsedDate = new Date(s.createdAt);
+      const createdAtDisplay = Number.isNaN(parsedDate.getTime())
+        ? '-'
+        : parsedDate.toLocaleString('ar-SY');
+      return {
+        '#': index + 1,
+        'المعرف (ID)': s.id,
+        'تاريخ التقديم': createdAtDisplay,
+        'اسم العميل': s.name,
+        'رقم الواتساب': s.whatsappNumber,
+        'نوع المشروع': s.projectType || 'عام',
+        'اسم المشروع': s.projectName || 'غير محدد',
+        'نوع الطلب': s.requestType,
+        'فيسبوك': s.socialLinks?.facebook || '-',
+        'إنستغرام': s.socialLinks?.instagram || '-',
+        'تليغرام': s.socialLinks?.telegram || '-',
+        'وصف المشروع والمتطلبات': s.projectDescription || '-',
+        'تسجيل صوتي': s.voiceAudioUrl || (s.voiceAudioBase64 ? 'نعم (متاح)' : 'لا'),
+        'مدة الصوت (ثانية)': s.voiceDurationSeconds ? `${s.voiceDurationSeconds}s` : '-',
+        'صورة اللوجو': s.logoUrl || (s.logoBase64 ? 'نعم (مرفق)' : 'لا'),
+        'اسم ملف اللوجو': s.logoFileName || '-',
+        'الحالة': s.status || 'جديد',
+      };
+    });
 
     const worksheet = XLSX.utils.json_to_sheet(dataRows);
 

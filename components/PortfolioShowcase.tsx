@@ -739,11 +739,11 @@ export default function PortfolioShowcase({
         fontFamily:
           'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif',
       }}
-      className="relative w-full overflow-x-hidden border-t border-white/[0.08] bg-[#07070B] px-4 pt-20 pb-16 text-white sm:px-6 sm:py-24 lg:px-8 lg:py-28 scroll-mt-24 sm:scroll-mt-28 lg:scroll-mt-32"
+      className="relative w-full overflow-x-hidden border-t border-white/[0.08] bg-[#07070B] px-4 pt-7 pb-14 text-white sm:px-6 sm:pt-10 sm:pb-20 lg:px-8 lg:pt-12 lg:pb-24 scroll-mt-[68px] sm:scroll-mt-[84px]"
     >
       <div className="mx-auto max-w-6xl">
         {/* 1. ترويسة القسم */}
-        <header className="mx-auto mb-8 max-w-3xl space-y-3 text-center sm:mb-12 sm:space-y-4">
+        <header className="mx-auto mb-5 max-w-3xl space-y-2.5 text-center sm:mb-7 sm:space-y-3">
           <p className="text-xs font-bold tracking-wide text-cyan-300 sm:text-sm">
             استعراض النماذج
           </p>
@@ -757,7 +757,7 @@ export default function PortfolioShowcase({
         </header>
 
         {/* 2. شريط التصنيف الأفقي مع أسهم تنقل واضحة للجوال */}
-        <div className="mb-8 sm:mb-10">
+        <div className="mb-5 sm:mb-7">
           <div className="flex items-center gap-2 sm:justify-center">
             <button
               type="button"

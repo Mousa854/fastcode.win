@@ -33,7 +33,7 @@ export default function MissionVisionSection({
   return (
     <section
       id={sectionId || undefined}
-      className="relative isolate overflow-hidden border-t border-white/[0.08] bg-[#000000] px-4 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-20 lg:px-10 lg:pt-32 lg:pb-24 text-white scroll-mt-20 sm:scroll-mt-28 lg:scroll-mt-32"
+      className="relative isolate overflow-hidden border-t border-white/[0.08] bg-[#000000] px-4 pt-7 pb-10 sm:px-8 sm:pt-10 sm:pb-16 lg:px-10 lg:pt-12 lg:pb-20 text-white scroll-mt-[68px] sm:scroll-mt-[84px]"
     >
       {/* خلفية نقطية ناعمة هادئة وثابتة */}
       <DotPattern

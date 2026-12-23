@@ -39,7 +39,7 @@ export default function Hero({ onExploreClick, onContactClick, isLoading = false
   return (
     <section
       id="top"
-      className="relative isolate flex min-h-[90vh] flex-col justify-start sm:justify-center overflow-hidden pb-14 pt-28 sm:pt-36 lg:pt-40 scroll-mt-24 sm:scroll-mt-28 lg:scroll-mt-32"
+      className="relative isolate flex min-h-[calc(100svh-1rem)] flex-col justify-start sm:justify-center overflow-hidden pb-10 pt-20 sm:pt-24 lg:pt-24 scroll-mt-0"
     >
       {/* الخلفية: شبكة متحركة + شهب + توهجات */}
       <AnimatedGridPattern

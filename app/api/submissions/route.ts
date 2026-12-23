@@ -19,6 +19,20 @@ const ALLOWED_REQUEST_TYPES = new Set<ProjectSubmission['requestType']>([
 ]);
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 
+function isDevRouteEnabled(): boolean {
+  return process.env.NODE_ENV === 'development';
+}
+
+function disabledInProductionResponse() {
+  return NextResponse.json(
+    {
+      error:
+        'تم إيقاف نقطة النهاية المحلية /api/submissions في بيئة الإنتاج. Cloud Firestore هي المصدر الوحيد المعتمد للطلبات.',
+    },
+    { status: 410, headers: NO_STORE_HEADERS },
+  );
+}
+
 function ensureDataFile(): ProjectSubmission[] {
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -52,8 +66,15 @@ function saveDataFile(submissions: ProjectSubmission[]): boolean {
   }
 }
 
-// GET /api/submissions?page=1&limit=20&q=&type=
+/**
+ * DEPRECATED / DEV-ONLY: Frontend components now read & write directly to Cloud Firestore
+ * as the Single Source of Truth across production (Cloudflare Workers) and localhost.
+ */
 export async function GET(req: NextRequest) {
+  if (!isDevRouteEnabled()) {
+    return disabledInProductionResponse();
+  }
+
   const { searchParams } = new URL(req.url);
 
   const rawPage = Number.parseInt(searchParams.get('page') || '1', 10);
@@ -112,8 +133,11 @@ export async function GET(req: NextRequest) {
   );
 }
 
-// POST /api/submissions
 export async function POST(req: NextRequest) {
+  if (!isDevRouteEnabled()) {
+    return disabledInProductionResponse();
+  }
+
   try {
     const body = await req.json();
     const rawName = typeof body.name === 'string' ? body.name.trim() : '';
@@ -155,7 +179,8 @@ export async function POST(req: NextRequest) {
         /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(body.logoBase64)
           ? body.logoBase64
           : '',
-      logoFileName: clip(body.logoFileName, 180),
+      logoUrl: '',
+      logoFileName: clip(body.logoFileName, 200),
       socialLinks: {
         facebook: clip(body.socialLinks?.facebook, 300),
         instagram: clip(body.socialLinks?.instagram, 300),
@@ -168,20 +193,27 @@ export async function POST(req: NextRequest) {
         /^data:audio\/[a-z0-9.+-]+(?:;codecs=[^;]+)?;base64,/i.test(body.voiceAudioBase64)
           ? body.voiceAudioBase64
           : '',
+      voiceAudioUrl: '',
       voiceDurationSeconds:
         typeof body.voiceDurationSeconds === 'number' && Number.isFinite(body.voiceDurationSeconds)
-          ? Math.max(0, Math.min(3600, Math.round(body.voiceDurationSeconds)))
+          ? Math.max(0, Math.min(600, Math.round(body.voiceDurationSeconds)))
           : 0,
       status: 'جديد',
     };
 
     const updated = [newSubmission, ...currentSubmissions.filter((s) => s.id !== safeId)];
-    saveDataFile(updated);
+    const saved = saveDataFile(updated);
+    if (!saved) {
+      return NextResponse.json(
+        { error: 'فشل حفظ البيانات على نظام الملفات المحلي.' },
+        { status: 500, headers: NO_STORE_HEADERS },
+      );
+    }
 
     return NextResponse.json(
       {
         success: true,
-        message: 'تم إرسال طلبك وتسجيله بنجاح!',
+        message: 'تم إرسال طلبك وتسجيله محلياً (dev-only).',
         submission: newSubmission,
       },
       { headers: NO_STORE_HEADERS },
@@ -195,8 +227,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE /api/submissions?id=...
 export async function DELETE(req: NextRequest) {
+  if (!isDevRouteEnabled()) {
+    return disabledInProductionResponse();
+  }
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
@@ -210,7 +245,13 @@ export async function DELETE(req: NextRequest) {
 
     const current = ensureDataFile();
     const filtered = current.filter((s) => s.id !== id);
-    saveDataFile(filtered);
+    const saved = saveDataFile(filtered);
+    if (!saved) {
+      return NextResponse.json(
+        { error: 'فشل تحديث ملف البيانات المحلي.' },
+        { status: 500, headers: NO_STORE_HEADERS },
+      );
+    }
 
     return NextResponse.json(
       { success: true, remaining: filtered.length },

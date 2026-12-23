@@ -16,19 +16,42 @@ import {
   ShieldAlert,
   CheckCircle2,
   LogOut,
+  Loader2,
 } from 'lucide-react';
-import { ProjectSubmission } from '@/lib/submissions';
+import {
+  ProjectSubmission,
+  SubmissionStatus,
+  ALLOWED_STATUSES,
+  normalizeSubmissionDoc,
+} from '@/lib/submissions';
 import { exportOrderToPdf, exportAllToExcel, saveToGoogleDrive } from '@/lib/exportUtils';
-import { getClientDb } from '@/lib/firebase';
+import {
+  ADMIN_EMAIL,
+  PENDING_ADMIN_REDIRECT_KEY,
+  consumeGoogleRedirectResult,
+  getClientAuth,
+  getClientDb,
+  getGoogleProvider,
+  getGoogleSignInErrorMessage,
+  signInWithGoogleWithFallback,
+} from '@/lib/firebase';
+import {
+  OperationType,
+  getFriendlyFirestoreErrorMessage,
+  logFirestoreError,
+} from '@/lib/firestoreErrors';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   collection,
   doc,
   deleteDoc,
+  getDoc,
   onSnapshot,
   query,
   orderBy,
   limit,
   getDocs,
+  updateDoc,
 } from 'firebase/firestore';
 
 interface SecretAdminModalProps {
@@ -36,8 +59,6 @@ interface SecretAdminModalProps {
   onClose: () => void;
 }
 
-const ADMIN_PASSCODE = 'hanbali2005';
-const SESSION_AUTH_KEY = 'fastcode_admin_authed';
 const PAGE_LIMIT = 20;
 
 type TypeFilter = 'all' | 'موقع إنترنت' | 'تطبيق جوال' | 'موقع وتطبيق معاً';
@@ -51,13 +72,22 @@ interface SubmissionCounts {
 
 const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i;
 const SAFE_AUDIO_DATA_URL_RE = /^data:audio\/[a-z0-9.+-]+(?:;codecs=[^;]+)?;base64,/i;
+const SAFE_HTTPS_URL_RE = /^https:\/\/.+/i;
 
-function isSafeImageDataUrl(value?: string): value is string {
-  return typeof value === 'string' && SAFE_IMAGE_DATA_URL_RE.test(value.trim());
+function getSafeImageSource(sub: ProjectSubmission): string | null {
+  const url = (sub.logoUrl || '').trim();
+  if (SAFE_HTTPS_URL_RE.test(url)) return url;
+  const dataUrl = (sub.logoBase64 || '').trim();
+  if (SAFE_IMAGE_DATA_URL_RE.test(dataUrl)) return dataUrl;
+  return null;
 }
 
-function isSafeAudioDataUrl(value?: string): value is string {
-  return typeof value === 'string' && SAFE_AUDIO_DATA_URL_RE.test(value.trim());
+function getSafeAudioSource(sub: ProjectSubmission): string | null {
+  const url = (sub.voiceAudioUrl || '').trim();
+  if (SAFE_HTTPS_URL_RE.test(url)) return url;
+  const dataUrl = (sub.voiceAudioBase64 || '').trim();
+  if (SAFE_AUDIO_DATA_URL_RE.test(dataUrl)) return dataUrl;
+  return null;
 }
 
 function computeCounts(rows: ProjectSubmission[]): SubmissionCounts {
@@ -86,6 +116,12 @@ function filterSubmissions(
       (sub.projectType || '').toLowerCase().includes(qLower)
     );
   });
+}
+
+function formatArabicDate(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime()) || parsed.getTime() === 0) return '-';
+  return parsed.toLocaleDateString('ar-SY');
 }
 
 function AdminLazyLogo({
@@ -124,9 +160,14 @@ function AdminLazyLogo({
 }
 
 export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalProps) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [passcode, setPasscode] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isAdminVerified, setIsAdminVerified] = useState(false);
+  const [isCheckingAdmin, setIsCheckingAdmin] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [openInNewTabUrl, setOpenInNewTabUrl] = useState<string | null>(null);
+
   const [submissions, setSubmissions] = useState<ProjectSubmission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
@@ -141,17 +182,16 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
   const [exportTarget, setExportTarget] = useState<'excel' | 'drive' | null>(null);
   const [selectedSubmission, setSelectedSubmission] = useState<ProjectSubmission | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [actionToast, setActionToast] = useState<{ msg: string; kind: 'success' | 'error' } | null>(
     null,
   );
-  const allMergedRowsRef = useRef<ProjectSubmission[]>([]);
+  const allRowsRef = useRef<ProjectSubmission[]>([]);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const pageRef = useRef(page);
   const searchQueryRef = useRef(searchQuery);
   const typeFilterRef = useRef(typeFilter);
-  const lastFetchedFilterRef = useRef<{ q: string; type: string }>({ q: '', type: 'all' });
-  const initialLoadedForOpenRef = useRef(false);
 
   useEffect(() => {
     pageRef.current = page;
@@ -172,7 +212,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         const bTime = new Date(b.createdAt).getTime() || 0;
         return bTime - aTime;
       });
-      allMergedRowsRef.current = sorted;
+      allRowsRef.current = sorted;
 
       const filtered = filterSubmissions(sorted, nextQ, nextType);
       const totalPagesCount = Math.max(1, Math.ceil(filtered.length / PAGE_LIMIT));
@@ -191,90 +231,133 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     [],
   );
 
+  // Firebase Auth Readiness Gate (Single Source of Truth for Admin Access)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+    const auth = getClientAuth();
+    if (!auth) {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setAuthReady(true);
+          setAuthUser(null);
+          setIsAdminVerified(false);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    consumeGoogleRedirectResult(auth).catch((err: unknown) => {
+      if (!cancelled) {
+        setAuthError(getGoogleSignInErrorMessage(err));
+      }
+    });
+
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (cancelled) return;
+      setAuthUser(user);
+      setAuthError('');
+      setOpenInNewTabUrl(null);
+
+      if (!user) {
+        setIsAdminVerified(false);
+        setIsLiveConnected(false);
+        setAuthReady(true);
+        return;
+      }
+
+      if (user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL) {
+        setIsAdminVerified(true);
+        setAuthReady(true);
+        return;
+      }
+
+      setIsCheckingAdmin(true);
+      try {
+        const adminSnap = await getDoc(doc(getClientDb(), 'admins', user.uid));
+        if (!cancelled) {
+          const allowed = adminSnap.exists();
+          setIsAdminVerified(allowed);
+          if (!allowed) {
+            setAuthError(
+              `الحساب (${user.email || user.uid}) غير مصرح له بالدخول إلى لوحة الإدارة. يرجى تسجيل الدخول بحساب الإدارة المعتمد (${ADMIN_EMAIL}).`,
+            );
+          }
+        }
+      } catch (err) {
+        logFirestoreError(err, OperationType.GET, `admins/${user.uid}`);
+        if (!cancelled) {
+          setIsAdminVerified(false);
+          setAuthError(
+            `الحساب (${user.email || user.uid}) غير مصرح له بالدخول إلى لوحة الإدارة.`,
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsCheckingAdmin(false);
+          setAuthReady(true);
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [isOpen]);
+
+  // Manual one-time refresh from Cloud Firestore ONLY
   const fetchSubmissions = useCallback(
     async (
       nextPage = pageRef.current,
       nextQ = searchQueryRef.current,
       nextType = typeFilterRef.current,
     ): Promise<ProjectSubmission[] | null> => {
+      if (!authReady || !isAdminVerified) return null;
+
       setIsLoading(true);
+      setLoadError(null);
       try {
-        // 1. Fetch from Firestore cloud collection first
+        const snap = await getDocs(
+          query(collection(getClientDb(), 'submissions'), orderBy('createdAt', 'desc'), limit(100)),
+        );
         const firestoreRows: ProjectSubmission[] = [];
-        try {
-          const snap = await getDocs(
-            query(collection(getClientDb(), 'submissions'), orderBy('createdAt', 'desc'), limit(100)),
+        snap.forEach((docSnap) => {
+          firestoreRows.push(
+            normalizeSubmissionDoc(docSnap.id, docSnap.data() as Record<string, unknown>),
           );
-          snap.forEach((d) => {
-            firestoreRows.push({ ...(d.data() as ProjectSubmission), id: d.id });
-          });
-        } catch (fErr) {
-          console.warn('Firestore fetch notice:', fErr);
-        }
+        });
 
-        // 2. Fetch from local API endpoint (up to 100 recent entries)
-        const typeParam = nextType === 'all' ? '' : nextType;
-        const url = `/api/submissions?page=1&limit=50&q=${encodeURIComponent(nextQ)}&type=${encodeURIComponent(typeParam)}`;
-        let serverRows: ProjectSubmission[] = [];
-        try {
-          const res = await fetch(url);
-          if (res.ok) {
-            const data = await res.json();
-            serverRows = Array.isArray(data.submissions) ? data.submissions : [];
-          }
-        } catch (apiErr) {
-          console.warn('API fetch notice:', apiErr);
-        }
-
-        // 3. Merge & Deduplicate (Firestore items take precedence)
-        const combinedMap = new Map<string, ProjectSubmission>();
-        for (const item of firestoreRows) {
-          combinedMap.set(item.id, item);
-        }
-        for (const item of serverRows) {
-          if (!combinedMap.has(item.id)) {
-            combinedMap.set(item.id, item);
-          }
-        }
-
-        lastFetchedFilterRef.current = { q: nextQ, type: nextType };
-        return applyFilteredView(Array.from(combinedMap.values()), nextPage, nextQ, nextType);
+        return applyFilteredView(firestoreRows, nextPage, nextQ, nextType);
       } catch (err) {
-        console.error('Error fetching submissions:', err);
-        setLoadError('تعذر تحميل الطلبات. تحقق من الاتصال وحاول مرة أخرى.');
+        logFirestoreError(err, OperationType.LIST, 'submissions');
+        setIsLiveConnected(false);
+        setLoadError(getFriendlyFirestoreErrorMessage(err, 'admin'));
         return null;
       } finally {
         setIsLoading(false);
       }
     },
-    [applyFilteredView],
+    [authReady, isAdminVerified, applyFilteredView],
   );
 
-  // Check existing session on mount/open
+  // Real-time Firestore listener (Single Source of Truth across localhost & production)
   useEffect(() => {
-    if (!isOpen) {
-      initialLoadedForOpenRef.current = false;
+    if (!isOpen || !authReady || !isAdminVerified) {
       return;
     }
 
-    const timer = setTimeout(() => {
-      const isAuthed = sessionStorage.getItem(SESSION_AUTH_KEY) === 'true';
-      if (isAuthed) {
-        setIsAuthenticated(true);
-        if (!initialLoadedForOpenRef.current) {
-          initialLoadedForOpenRef.current = true;
-          fetchSubmissions(1, searchQueryRef.current, typeFilterRef.current);
-        }
+    let cancelled = false;
+    let receivedSnapshot = false;
+    queueMicrotask(() => {
+      if (!cancelled && !receivedSnapshot) {
+        setIsLoading(true);
+        setLoadError(null);
       }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [isOpen, fetchSubmissions]);
-
-  // Real-time Firestore sync listener: instantly receives submissions worldwide in seconds
-  useEffect(() => {
-    if (!isOpen || !isAuthenticated) {
-      return;
-    }
+    });
 
     let unsubscribe: (() => void) | null = null;
     try {
@@ -287,14 +370,14 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
       unsubscribe = onSnapshot(
         submissionsQuery,
         (snapshot) => {
+          receivedSnapshot = true;
           setIsLiveConnected(true);
+          setIsLoading(false);
           const liveDocs: ProjectSubmission[] = [];
           snapshot.forEach((docSnap) => {
-            const data = docSnap.data() as ProjectSubmission;
-            liveDocs.push({
-              ...data,
-              id: docSnap.id,
-            });
+            liveDocs.push(
+              normalizeSubmissionDoc(docSnap.id, docSnap.data() as Record<string, unknown>),
+            );
           });
 
           applyFilteredView(
@@ -305,176 +388,162 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
           );
         },
         (err) => {
-          console.warn('Firestore subscription notice, falling back to API:', err);
+          receivedSnapshot = true;
+          logFirestoreError(err, OperationType.LIST, 'submissions');
           setIsLiveConnected(false);
-          fetchSubmissions(pageRef.current, searchQueryRef.current, typeFilterRef.current);
+          setIsLoading(false);
+          setLoadError(getFriendlyFirestoreErrorMessage(err, 'admin'));
         },
       );
     } catch (err) {
-      console.warn('Firestore listener setup notice:', err);
+      receivedSnapshot = true;
+      logFirestoreError(err, OperationType.LIST, 'submissions');
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setIsLiveConnected(false);
+          setIsLoading(false);
+          setLoadError(getFriendlyFirestoreErrorMessage(err, 'admin'));
+        }
+      });
     }
 
     return () => {
+      cancelled = true;
       if (unsubscribe) unsubscribe();
     };
-  }, [isOpen, isAuthenticated, applyFilteredView, fetchSubmissions]);
-
-  // Debounced server-side search & filter (300ms)
-  useEffect(() => {
-    if (!isOpen || !isAuthenticated) return;
-    if (
-      searchQuery === lastFetchedFilterRef.current.q &&
-      typeFilter === lastFetchedFilterRef.current.type
-    ) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setPage(1);
-      fetchSubmissions(1, searchQuery, typeFilter);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [isOpen, isAuthenticated, searchQuery, typeFilter, fetchSubmissions]);
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError('');
-
-    if (passcode.trim() === ADMIN_PASSCODE) {
-      initialLoadedForOpenRef.current = true;
-      setIsAuthenticated(true);
-      sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
-      setPasscode('');
-      fetchSubmissions(1, searchQuery, typeFilter);
-    } else {
-      setAuthError('رمز الدخول السري غير صحيح! يرجى إعادة المحاولة.');
-    }
-  };
-
-  const handleLogout = () => {
-    sessionStorage.removeItem(SESSION_AUTH_KEY);
-    setIsAuthenticated(false);
-    setIsLiveConnected(false);
-    setPasscode('');
-  };
+  }, [isOpen, authReady, isAdminVerified, applyFilteredView]);
 
   const triggerToast = (msg: string, kind: 'success' | 'error' = 'success') => {
     setActionToast({ msg, kind });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setActionToast(null), 3500);
+    toastTimerRef.current = setTimeout(() => setActionToast(null), 4000);
   };
 
   const triggerSuccessToast = (msg: string) => triggerToast(msg, 'success');
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('هل أنت متأكد من حذف هذا الطلب نهائياً؟')) return;
+  const handleGoogleSignIn = async () => {
+    setAuthError('');
+    setOpenInNewTabUrl(null);
+    const auth = getClientAuth();
+    const provider = getGoogleProvider();
+    if (!auth || !provider) {
+      setAuthError('تعذر تهيئة خدمة المصادقة السحابية في المتصفح.');
+      return;
+    }
 
-    let deletedFromRemote = false;
-
+    setIsSigningIn(true);
+    let redirecting = false;
     try {
-      // 1. Delete directly from Cloud Firestore
-      try {
-        await deleteDoc(doc(getClientDb(), 'submissions', id));
-        deletedFromRemote = true;
-      } catch (firestoreErr) {
-        console.warn('Firestore delete notice:', firestoreErr);
-      }
-
-      // 2. Delete from local API
-      try {
-        const apiRes = await fetch(`/api/submissions?id=${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-        });
-        if (apiRes.ok) {
-          deletedFromRemote = true;
-        }
-      } catch (apiErr) {
-        console.warn('API delete notice:', apiErr);
-      }
-
-      // 3. Remove from localStorage backup
-      try {
-        const localDraftsRaw = localStorage.getItem('fastcode_submissions_backup');
-        if (localDraftsRaw) {
-          const localDrafts: ProjectSubmission[] = JSON.parse(localDraftsRaw);
-          const remaining = localDrafts.filter((s) => s.id !== id);
-          localStorage.setItem('fastcode_submissions_backup', JSON.stringify(remaining));
-        }
-      } catch {
-        // ignore
-      }
-
-      if (!deletedFromRemote) {
-        triggerToast('تعذر حذف الطلب من الخادم. يرجى التحقق من الاتصال والمحاولة مجدداً.', 'error');
+      const outcome = await signInWithGoogleWithFallback(
+        auth,
+        provider,
+        PENDING_ADMIN_REDIRECT_KEY,
+      );
+      if (outcome.status === 'redirecting') {
+        redirecting = true;
         return;
       }
+      if (outcome.status === 'closed') {
+        setAuthError('تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية.');
+      } else if (outcome.status === 'popup-blocked-iframe') {
+        setOpenInNewTabUrl(outcome.openUrl);
+        setAuthError(
+          'قام المتصفح بحظر النافذة المنبثقة داخل إطار المعاينة. يرجى السماح بالنوافذ المنبثقة أو فتح الموقع في نافذة مستقلة لإتمام تسجيل الدخول.',
+        );
+      }
+    } catch (err: unknown) {
+      console.error('Google Sign-In error:', err);
+      setAuthError(getGoogleSignInErrorMessage(err));
+    } finally {
+      if (!redirecting) {
+        setIsSigningIn(false);
+      }
+    }
+  };
 
-      const remainingMerged = allMergedRowsRef.current.filter((s) => s.id !== id);
-      applyFilteredView(remainingMerged, pageRef.current, searchQueryRef.current, typeFilterRef.current);
-      triggerSuccessToast('تم حذف الطلب بنجاح من قاعدة البيانات.');
+  const handleLogout = async () => {
+    const auth = getClientAuth();
+    try {
+      if (auth) await signOut(auth);
     } catch (err) {
-      console.error('Error deleting submission:', err);
-      triggerToast('حدث خطأ أثناء حذف الطلب.', 'error');
+      console.error('Sign out error:', err);
+    }
+    allRowsRef.current = [];
+    setSubmissions([]);
+    setIsAdminVerified(false);
+    setIsLiveConnected(false);
+    setLoadError(null);
+    setAuthError('');
+  };
+
+  const handleStatusChange = async (sub: ProjectSubmission, nextStatus: SubmissionStatus) => {
+    if (updatingStatusId) return;
+    setUpdatingStatusId(sub.id);
+    try {
+      const updatedPayload = {
+        id: sub.id,
+        name: sub.name,
+        whatsappNumber: sub.whatsappNumber,
+        countryCode: sub.countryCode,
+        phoneNumber: sub.phoneNumber,
+        projectType: sub.projectType,
+        projectName: sub.projectName,
+        logoBase64: sub.logoBase64 || '',
+        logoUrl: sub.logoUrl || '',
+        logoFileName: sub.logoFileName || '',
+        socialLinks: {
+          facebook: sub.socialLinks?.facebook || '',
+          instagram: sub.socialLinks?.instagram || '',
+          telegram: sub.socialLinks?.telegram || '',
+        },
+        requestType: sub.requestType,
+        projectDescription: sub.projectDescription || '',
+        voiceAudioBase64: sub.voiceAudioBase64 || '',
+        voiceAudioUrl: sub.voiceAudioUrl || '',
+        voiceDurationSeconds: sub.voiceDurationSeconds || 0,
+        status: nextStatus,
+      };
+      await updateDoc(doc(getClientDb(), 'submissions', sub.id), updatedPayload);
+      triggerSuccessToast(`تم تحديث حالة طلب (${sub.name}) إلى: ${nextStatus}`);
+    } catch (err) {
+      logFirestoreError(err, OperationType.UPDATE, `submissions/${sub.id}`);
+      triggerToast(getFriendlyFirestoreErrorMessage(err, 'admin'), 'error');
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا الطلب نهائياً من قاعدة البيانات السحابية؟')) return;
+
+    try {
+      await deleteDoc(doc(getClientDb(), 'submissions', id));
+      const remaining = allRowsRef.current.filter((s) => s.id !== id);
+      applyFilteredView(remaining, pageRef.current, searchQueryRef.current, typeFilterRef.current);
+      if (selectedSubmission?.id === id) setSelectedSubmission(null);
+      triggerSuccessToast('تم حذف الطلب بنجاح من Firestore.');
+    } catch (err) {
+      logFirestoreError(err, OperationType.DELETE, `submissions/${id}`);
+      triggerToast(getFriendlyFirestoreErrorMessage(err, 'admin'), 'error');
     }
   };
 
   const fetchAllSubmissionsForExport = async (): Promise<ProjectSubmission[]> => {
-    const allRows: ProjectSubmission[] = [];
-    const seenIds = new Set<string>();
-
-    // 1. Gather all documents directly from Cloud Firestore
     try {
       const snap = await getDocs(
-        query(collection(getClientDb(), 'submissions'), orderBy('createdAt', 'desc')),
+        query(collection(getClientDb(), 'submissions'), orderBy('createdAt', 'desc'), limit(500)),
       );
-      snap.forEach((d) => {
-        if (!seenIds.has(d.id)) {
-          seenIds.add(d.id);
-          allRows.push({ ...(d.data() as ProjectSubmission), id: d.id });
-        }
+      const allRows: ProjectSubmission[] = [];
+      snap.forEach((docSnap) => {
+        allRows.push(
+          normalizeSubmissionDoc(docSnap.id, docSnap.data() as Record<string, unknown>),
+        );
       });
-    } catch (fErr) {
-      console.warn('Firestore export read notice:', fErr);
+      return allRows;
+    } catch (err) {
+      logFirestoreError(err, OperationType.LIST, 'submissions');
+      throw err;
     }
-
-    // 2. Gather from server API
-    const maxPages = 100;
-    for (let currentPage = 1; currentPage <= maxPages; currentPage += 1) {
-      try {
-        const res = await fetch(`/api/submissions?page=${currentPage}&limit=50`);
-        if (!res.ok) break;
-        const data = await res.json();
-        const rows: ProjectSubmission[] = Array.isArray(data.submissions) ? data.submissions : [];
-        for (const item of rows) {
-          if (!seenIds.has(item.id)) {
-            seenIds.add(item.id);
-            allRows.push(item);
-          }
-        }
-        if (!data.hasMore) break;
-      } catch {
-        break;
-      }
-    }
-
-    // 3. Local backup
-    try {
-      const localDraftsRaw = localStorage.getItem('fastcode_submissions_backup');
-      if (localDraftsRaw) {
-        const localDrafts: ProjectSubmission[] = JSON.parse(localDraftsRaw);
-        for (const item of localDrafts) {
-          if (!seenIds.has(item.id)) {
-            seenIds.add(item.id);
-            allRows.push(item);
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-
-    return allRows;
   };
 
   const handleExportExcel = async () => {
@@ -484,9 +553,9 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
     try {
       const allSubmissions = await fetchAllSubmissionsForExport();
       exportAllToExcel(allSubmissions);
-      triggerSuccessToast('تم تصدير ملف Excel بنجاح!');
+      triggerSuccessToast(`تم تصدير ${allSubmissions.length} طلباً إلى ملف Excel بنجاح!`);
     } catch (err) {
-      console.error('Error exporting Excel:', err);
+      triggerToast(getFriendlyFirestoreErrorMessage(err, 'admin'), 'error');
     } finally {
       setIsExporting(false);
       setExportTarget(null);
@@ -502,21 +571,28 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
       await saveToGoogleDrive('excel', undefined, allSubmissions);
       triggerSuccessToast('تم فتح Google Drive وجاهزية الملف للتخزين السحابي.');
     } catch (err) {
-      console.error('Error saving to Drive:', err);
+      triggerToast(getFriendlyFirestoreErrorMessage(err, 'admin'), 'error');
     } finally {
       setIsExporting(false);
       setExportTarget(null);
     }
   };
 
-  // Clean WhatsApp number for wa.me link
   const getWhatsAppLink = (number: string) => {
     const cleaned = number.replace(/[^0-9]/g, '');
     return `https://wa.me/${cleaned}`;
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
-  const showLiveConnected = isOpen && isAuthenticated && isLiveConnected;
+  const showLiveConnected = isOpen && isAdminVerified && isLiveConnected && !loadError;
+
+  const statusBadge = !isAdminVerified
+    ? { dot: 'bg-zinc-500', border: 'border-white/15 bg-white/5 text-zinc-300', label: 'غير مسجل' }
+    : loadError
+    ? { dot: 'bg-rose-400', border: 'border-rose-500/30 bg-rose-500/15 text-rose-300', label: 'خطأ في الاتصال' }
+    : showLiveConnected
+    ? { dot: 'bg-emerald-400 animate-pulse', border: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300', label: 'مزامنة سحابية فورية' }
+    : { dot: 'bg-amber-400 animate-pulse', border: 'border-amber-500/30 bg-amber-500/15 text-amber-200', label: 'جارٍ الاتصال...' };
 
   if (!isOpen) return null;
 
@@ -537,30 +613,26 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
               <Lock className="size-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-kufi text-base font-bold text-white">
                   لوحة التحكم السرية · Fast-Code
                 </h3>
                 <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-bold text-cyan-300 border border-cyan-400/30">
-                  سري للمطورين
+                  Firestore Live
                 </span>
-                <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
-                  <span
-                    className={`size-1.5 rounded-full ${
-                      showLiveConnected ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
-                    }`}
-                  />
-                  <span>{showLiveConnected ? 'مزامنة سحابية فورية' : 'متصل'}</span>
+                <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${statusBadge.border}`}>
+                  <span className={`size-1.5 rounded-full ${statusBadge.dot}`} />
+                  <span>{statusBadge.label}</span>
                 </span>
               </div>
               <p className="text-xs text-white/70">
-                إدارة طلبات مشاريع العملاء، التصدير، والتحليل الفوري
+                إدارة طلبات مشاريع العملاء من قاعدة البيانات السحابية الموحدة
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {isAuthenticated && (
+            {authUser && (
               <button
                 onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
@@ -598,9 +670,14 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
         )}
 
         {/* Content Section */}
-        {!isAuthenticated ? (
+        {!authReady || isCheckingAdmin ? (
+          <div className="py-16 px-6 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="size-8 animate-spin text-cyan-400" />
+            <p className="text-xs text-zinc-300">جارٍ التحقق من جلسة الإدارة...</p>
+          </div>
+        ) : !isAdminVerified ? (
           /* ========================================================
-             SCREEN 1: PASSCODE LOGIN
+             SCREEN 1: FIREBASE GOOGLE ADMIN AUTHENTICATION
              ======================================================== */
           <div className="py-14 px-6 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-6">
             <div className="size-16 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shadow-xl shadow-purple-950/40">
@@ -609,61 +686,110 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
             <div className="space-y-2">
               <h4 className="font-kufi text-xl font-bold text-white">
-                منطقة المطورين والإدارة
+                تسجيل دخول الإدارة عبر Google
               </h4>
               <p className="text-xs text-white/75 leading-relaxed">
-                هذه اللوحة مخصصة لإدارة طلبات العملاء الواردة إلى Fast-Code. يرجى إدخال رمز الدخول السري للمتابعة.
+                لأسباب أمنية، تتطلب قراءة وحذف الطلبات التحقق الفعلي من حساب الإدارة عبر Firebase Authentication.
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="w-full space-y-4">
-              <div className="space-y-1 text-right">
-                <label className="block text-xs font-semibold text-white/90">
-                  رمز الدخول السري
-                </label>
-                <input
-                  type="password"
-                  value={passcode}
-                  onChange={(e) => {
-                    setPasscode(e.target.value);
-                    setAuthError('');
-                  }}
-                  autoFocus
-                  placeholder="أدخل رمز الدخول..."
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400 text-center font-mono tracking-widest"
-                />
+            {authUser && (
+              <div className="w-full rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                أنت مسجل حالياً بالحساب:{' '}
+                <strong dir="ltr" className="font-mono text-white">
+                  {authUser.email}
+                </strong>
               </div>
+            )}
 
-              {authError && (
-                <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 text-right animate-in fade-in">
-                  <ShieldAlert className="size-4 shrink-0 text-rose-400" />
-                  <span>{authError}</span>
+            {authError && (
+              <div className="w-full space-y-2.5">
+                <div className="w-full flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200 text-right">
+                  <ShieldAlert className="size-4 shrink-0 text-rose-400 mt-0.5" />
+                  <span className="leading-relaxed">{authError}</span>
                 </div>
-              )}
+                {openInNewTabUrl && (
+                  <a
+                    href={openInNewTabUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 py-2.5 px-4 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 transition-colors"
+                  >
+                    <ExternalLink className="size-3.5" />
+                    <span>فتح الموقع في نافذة مستقلة</span>
+                  </a>
+                )}
+              </div>
+            )}
 
+            <div className="w-full space-y-3">
               <button
-                type="submit"
-                className="w-full rounded-xl bg-gradient-to-l from-purple-600 via-fuchsia-600 to-cyan-500 py-3 text-sm font-bold text-white shadow-lg shadow-purple-900/40 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={isSigningIn}
+                className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-l from-purple-600 via-fuchsia-600 to-cyan-500 py-3.5 px-4 text-sm font-bold text-white shadow-lg shadow-purple-900/40 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
               >
-                الدخول إلى لوحة التحكم
+                {isSigningIn ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    <span>جارٍ فتح نافذة Google...</span>
+                  </>
+                ) : (
+                  <span>
+                    {authUser ? 'تبديل الحساب عبر Google' : 'تسجيل الدخول بحساب Google'}
+                  </span>
+                )}
               </button>
-            </form>
+
+              {authUser && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-zinc-300 hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  تسجيل الخروج من الحساب الحالي
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           /* ========================================================
              SCREEN 2: AUTHENTICATED ADMIN DASHBOARD
              ======================================================== */
           <div className="p-4 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+            {loadError && (
+              <div
+                role="alert"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs text-rose-200"
+              >
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="size-4 shrink-0 text-rose-400" />
+                  <span>{loadError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchSubmissions(page, searchQuery, typeFilter)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="size-3.5" />
+                  <span>إعادة الاتصال</span>
+                </button>
+              </div>
+            )}
+
             {/* Action Bar (Search + Exports) */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              {/* Search & Filter */}
               <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <div className="relative flex-1">
                   <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      const nextQ = e.target.value;
+                      setSearchQuery(nextQ);
+                      applyFilteredView(allRowsRef.current, 1, nextQ, typeFilter);
+                    }}
                     placeholder="بحث باسم العميل، الرقم، نوع المشروع..."
                     className="w-full rounded-xl border border-white/10 bg-black/40 pr-10 pl-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-purple-400 focus:outline-none"
                   />
@@ -671,29 +797,31 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
 
                 <select
                   value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
+                  onChange={(e) => {
+                    const nextType = e.target.value as TypeFilter;
+                    setTypeFilter(nextType);
+                    applyFilteredView(allRowsRef.current, 1, searchQuery, nextType);
+                  }}
                   className="rounded-xl border border-white/10 bg-[#12121A] px-3.5 py-2.5 text-xs text-white focus:outline-none cursor-pointer"
                 >
                   <option value="all">جميع أنواع الطلبات ({counts?.all ?? total})</option>
-                  <option value="موقع إنترنت">مواقع إنترنت ({counts?.website ?? total})</option>
-                  <option value="تطبيق جوال">تطبيقات جوال ({counts?.mobile ?? total})</option>
-                  <option value="موقع وتطبيق معاً">موقع وتطبيق معاً ({counts?.both ?? total})</option>
+                  <option value="موقع إنترنت">مواقع إنترنت ({counts?.website ?? 0})</option>
+                  <option value="تطبيق جوال">تطبيقات جوال ({counts?.mobile ?? 0})</option>
+                  <option value="موقع وتطبيق معاً">موقع وتطبيق معاً ({counts?.both ?? 0})</option>
                 </select>
 
                 <button
                   onClick={() => fetchSubmissions(page, searchQuery, typeFilter)}
                   disabled={isLoading}
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title="تحديث البيانات"
+                  title="تحديث البيانات من Firestore"
                 >
                   <RefreshCw className={`size-3.5 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
                   <span className="hidden sm:inline">تحديث</span>
                 </button>
               </div>
 
-              {/* Global Export Buttons */}
               <div className="flex flex-wrap items-center gap-2.5">
-                {/* 1. Export Excel (SheetJS) */}
                 <button
                   onClick={handleExportExcel}
                   disabled={isExporting}
@@ -705,7 +833,6 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                   </span>
                 </button>
 
-                {/* 2. Save/Upload to Google Drive */}
                 <button
                   onClick={handleSaveToDrive}
                   disabled={isExporting}
@@ -729,7 +856,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                       <th className="py-3.5 px-4"># / التاريخ</th>
                       <th className="py-3.5 px-4">العميل والمشروع</th>
                       <th className="py-3.5 px-4">رقم الواتساب (مباشر)</th>
-                      <th className="py-3.5 px-4">نوع الطلب</th>
+                      <th className="py-3.5 px-4">نوع الطلب / الحالة</th>
                       <th className="py-3.5 px-4">اللوجو</th>
                       <th className="py-3.5 px-4">التسجيل الصوتي</th>
                       <th className="py-3.5 px-4">الوصف</th>
@@ -790,129 +917,141 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                     ) : submissions.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-12 text-center text-zinc-400">
-                          لا توجد طلبات مطابقة للبحث حالياً.
+                          لا توجد طلبات مطابقة للبحث في قاعدة البيانات السحابية حالياً.
                         </td>
                       </tr>
                     ) : (
-                      submissions.map((sub, idx) => (
-                        <tr
-                          key={sub.id}
-                          className="hover:bg-white/[0.025] transition-colors group/row"
-                        >
-                          {/* 1. Number & Date */}
-                          <td className="py-3 px-4 font-mono text-[11px] text-zinc-300">
-                            <div>#{(page - 1) * PAGE_LIMIT + idx + 1}</div>
-                            <div className="text-[10px] text-zinc-500">
-                              {new Date(sub.createdAt).toLocaleDateString('ar-SY')}
-                            </div>
-                          </td>
-
-                          {/* 2. Client & Project Name */}
-                          <td className="py-3 px-4">
-                            <div className="font-bold text-white text-xs sm:text-sm">
-                              {sub.name}
-                            </div>
-                            <div className="text-[11px] text-purple-300 font-medium">
-                              {sub.projectName || 'بدون اسم محدد'}
-                              <span className="text-zinc-500"> ({sub.projectType})</span>
-                            </div>
-                          </td>
-
-                          {/* 3. Interactive WhatsApp Number */}
-                          <td className="py-3 px-4">
-                            <a
-                              href={getWhatsAppLink(sub.whatsappNumber)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-400 transition-all font-mono"
-                              title="اضغط للتحدث مع العميل فوراً عبر واتساب"
-                            >
-                              <MessageCircle className="size-3.5 text-emerald-400 shrink-0" />
-                              <span dir="ltr">{sub.whatsappNumber}</span>
-                              <ExternalLink className="size-2.5 opacity-60" />
-                            </a>
-                          </td>
-
-                          {/* 4. Request Type */}
-                          <td className="py-3 px-4">
-                            <span className="inline-block rounded-full bg-purple-500/15 border border-purple-400/30 px-2.5 py-0.5 text-[10px] font-bold text-purple-300">
-                              {sub.requestType}
-                            </span>
-                          </td>
-
-                          {/* 5. Logo */}
-                          <td className="py-3 px-4">
-                            {isSafeImageDataUrl(sub.logoBase64) ? (
-                              <button
-                                onClick={() => setPreviewImage(sub.logoBase64!)}
-                                className="group/img relative flex size-9 items-center justify-center rounded-lg border border-white/20 bg-black/40 overflow-hidden cursor-pointer hover:border-cyan-400"
-                                title="عرض اللوجو"
-                              >
-                                <AdminLazyLogo
-                                  src={sub.logoBase64}
-                                  alt="شعار"
-                                  className="size-full object-contain p-0.5"
-                                />
-                              </button>
-                            ) : (
-                              <span className="text-[11px] text-zinc-500">لا يوجد</span>
-                            )}
-                          </td>
-
-                          {/* 6. Voice Recording */}
-                          <td className="py-3 px-4">
-                            {isSafeAudioDataUrl(sub.voiceAudioBase64) ? (
-                              <div className="flex items-center gap-1.5">
-                                <audio
-                                  src={sub.voiceAudioBase64}
-                                  controls
-                                  className="h-7 w-32 filter invert hue-rotate-180 brightness-150"
-                                />
+                      submissions.map((sub, idx) => {
+                        const logoSrc = getSafeImageSource(sub);
+                        const audioSrc = getSafeAudioSource(sub);
+                        return (
+                          <tr
+                            key={sub.id}
+                            className="hover:bg-white/[0.025] transition-colors group/row"
+                          >
+                            <td className="py-3 px-4 font-mono text-[11px] text-zinc-300">
+                              <div>#{(page - 1) * PAGE_LIMIT + idx + 1}</div>
+                              <div className="text-[10px] text-zinc-500">
+                                {formatArabicDate(sub.createdAt)}
                               </div>
-                            ) : (
-                              <span className="text-[11px] text-zinc-500">لا يوجد صوت</span>
-                            )}
-                          </td>
+                            </td>
 
-                          {/* 7. Description */}
-                          <td className="py-3 px-4 max-w-[180px]">
-                            <p
-                              className="truncate text-[11px] text-zinc-300 cursor-pointer hover:text-white"
-                              onClick={() => setSelectedSubmission(sub)}
-                              title={sub.projectDescription || 'لا يوجد وصف'}
-                            >
-                              {sub.projectDescription || 'لا يوجد وصف'}
-                            </p>
-                          </td>
+                            <td className="py-3 px-4">
+                              <div className="font-bold text-white text-xs sm:text-sm">
+                                {sub.name}
+                              </div>
+                              <div className="text-[11px] text-purple-300 font-medium">
+                                {sub.projectName || 'بدون اسم محدد'}
+                                <span className="text-zinc-500"> ({sub.projectType})</span>
+                              </div>
+                            </td>
 
-                          {/* 8. Actions */}
-                          <td className="py-3 px-4 text-center">
-                            <div className="flex items-center justify-center gap-2">
-                              {/* PDF Download Button */}
-                              <button
-                                onClick={async () => {
-                                  await exportOrderToPdf(sub);
-                                  triggerSuccessToast(`تم إنشاء وتنزيل ملف PDF لطلب (${sub.name}).`);
-                                }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-purple-400/30 bg-purple-500/10 hover:bg-purple-500/20 px-2.5 py-1 text-[11px] font-bold text-purple-300 transition-colors cursor-pointer"
-                                title="تنزيل ملف PDF لهذا الطلب"
+                            <td className="py-3 px-4">
+                              <a
+                                href={getWhatsAppLink(sub.whatsappNumber)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-400 transition-all font-mono"
+                                title="اضغط للتحدث مع العميل فوراً عبر واتساب"
                               >
-                                <FileText className="size-3" />
-                                <span>PDF</span>
-                              </button>
+                                <MessageCircle className="size-3.5 text-emerald-400 shrink-0" />
+                                <span dir="ltr">{sub.whatsappNumber}</span>
+                                <ExternalLink className="size-2.5 opacity-60" />
+                              </a>
+                            </td>
 
-                              {/* Delete */}
-                              <button
-                                onClick={() => handleDelete(sub.id)}
-                                className="rounded-lg p-1 text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                                title="حذف الطلب"
+                            <td className="py-3 px-4 space-y-1.5">
+                              <div>
+                                <span className="inline-block rounded-full bg-purple-500/15 border border-purple-400/30 px-2.5 py-0.5 text-[10px] font-bold text-purple-300">
+                                  {sub.requestType}
+                                </span>
+                              </div>
+                              <div>
+                                <select
+                                  value={sub.status || 'جديد'}
+                                  disabled={updatingStatusId === sub.id}
+                                  onChange={(e) =>
+                                    handleStatusChange(sub, e.target.value as SubmissionStatus)
+                                  }
+                                  className="rounded-lg border border-white/10 bg-[#12121A] px-2 py-0.5 text-[10px] text-zinc-200 focus:border-cyan-400 focus:outline-none cursor-pointer"
+                                >
+                                  {ALLOWED_STATUSES.map((st) => (
+                                    <option key={st} value={st}>
+                                      {st}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </td>
+
+                            <td className="py-3 px-4">
+                              {logoSrc ? (
+                                <button
+                                  onClick={() => setPreviewImage(logoSrc)}
+                                  className="group/img relative flex size-9 items-center justify-center rounded-lg border border-white/20 bg-black/40 overflow-hidden cursor-pointer hover:border-cyan-400"
+                                  title="عرض اللوجو"
+                                >
+                                  <AdminLazyLogo
+                                    src={logoSrc}
+                                    alt="شعار"
+                                    className="size-full object-contain p-0.5"
+                                  />
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-zinc-500">لا يوجد</span>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4">
+                              {audioSrc ? (
+                                <div className="flex items-center gap-1.5">
+                                  <audio
+                                    src={audioSrc}
+                                    controls
+                                    className="h-7 w-32 filter invert hue-rotate-180 brightness-150"
+                                  />
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-zinc-500">لا يوجد صوت</span>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4 max-w-[180px]">
+                              <p
+                                className="truncate text-[11px] text-zinc-300 cursor-pointer hover:text-white"
+                                onClick={() => setSelectedSubmission(sub)}
+                                title={sub.projectDescription || 'لا يوجد وصف'}
                               >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
+                                {sub.projectDescription || 'لا يوجد وصف'}
+                              </p>
+                            </td>
+
+                            <td className="py-3 px-4 text-center">
+                              <div className="flex items-center justify-center gap-2">
+                                <button
+                                  onClick={async () => {
+                                    await exportOrderToPdf(sub);
+                                    triggerSuccessToast(`تم إنشاء وتنزيل ملف PDF لطلب (${sub.name}).`);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-purple-400/30 bg-purple-500/10 hover:bg-purple-500/20 px-2.5 py-1 text-[11px] font-bold text-purple-300 transition-colors cursor-pointer"
+                                  title="تنزيل ملف PDF لهذا الطلب"
+                                >
+                                  <FileText className="size-3" />
+                                  <span>PDF</span>
+                                </button>
+
+                                <button
+                                  onClick={() => handleDelete(sub.id)}
+                                  className="rounded-lg p-1 text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  title="حذف الطلب"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -924,7 +1063,9 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => applyFilteredView(allMergedRowsRef.current, page - 1, searchQuery, typeFilter)}
+                  onClick={() =>
+                    applyFilteredView(allRowsRef.current, page - 1, searchQuery, typeFilter)
+                  }
                   disabled={page <= 1 || isLoading}
                   className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
@@ -935,7 +1076,9 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 </span>
                 <button
                   type="button"
-                  onClick={() => applyFilteredView(allMergedRowsRef.current, page + 1, searchQuery, typeFilter)}
+                  onClick={() =>
+                    applyFilteredView(allRowsRef.current, page + 1, searchQuery, typeFilter)
+                  }
                   disabled={!hasMore || isLoading}
                   className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
@@ -1024,13 +1167,13 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 </div>
               </div>
 
-              {isSafeAudioDataUrl(selectedSubmission.voiceAudioBase64) && (
+              {getSafeAudioSource(selectedSubmission) && (
                 <div>
                   <strong className="text-white">التسجيل الصوتي المرفق:</strong>
                   <div className="mt-1.5 flex items-center gap-3 p-3 rounded-xl bg-purple-950/20 border border-purple-500/30">
                     <Volume2 className="size-5 text-purple-400 shrink-0" />
                     <audio
-                      src={selectedSubmission.voiceAudioBase64}
+                      src={getSafeAudioSource(selectedSubmission)!}
                       controls
                       className="w-full h-8 filter invert hue-rotate-180 brightness-150"
                     />

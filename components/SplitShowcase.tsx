@@ -20,6 +20,15 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { BorderBeam } from '@/components/magic/border-beam';
 import { CategoryType } from '@/data/projects';
+import {
+  ADMIN_EMAIL,
+  consumeGoogleRedirectResult,
+  getClientAuth,
+  getGoogleProvider,
+  getGoogleSignInErrorMessage,
+  signInWithGoogleWithFallback,
+} from '@/lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 
 export interface ShowcaseScreen {
   label: string;
@@ -150,10 +159,10 @@ export default function SplitShowcase({
   const [previewProject, setPreviewProject] = useState<ShowcaseProject | null>(null);
   const [activeScreenIndex, setActiveScreenIndex] = useState(0);
 
-  // حالة المصادقة للوحة التحكم السرية
+  // حالة المصادقة للوحة التحكم السرية عبر Firebase Auth
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
-  const [passcode, setPasscode] = useState('');
-  const [passcodeError, setPasscodeError] = useState(false);
+  const [authErrorMsg, setAuthErrorMsg] = useState('');
+  const [openInNewTabUrl, setOpenInNewTabUrl] = useState<string | null>(null);
   const badgeClicksRef = useRef<number[]>([]);
 
   // نموذج إضافة مشروع جديد
@@ -200,18 +209,26 @@ export default function SplitShowcase({
 
     load();
 
-    const authTimer = setTimeout(() => {
-      if (isMounted) {
-        const authStatus = sessionStorage.getItem('fc_admin_authed');
-        if (authStatus === 'true') {
-          setIsAdminUnlocked(true);
+    const auth = getClientAuth();
+    let unsubscribeAuth: (() => void) | undefined;
+    if (auth) {
+      consumeGoogleRedirectResult(auth).catch((err: unknown) => {
+        if (isMounted) setAuthErrorMsg(getGoogleSignInErrorMessage(err));
+      });
+      unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+        if (!isMounted) return;
+        const ok = Boolean(user && user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL);
+        setIsAdminUnlocked(ok);
+        if (ok) {
+          setAuthErrorMsg('');
+          setOpenInNewTabUrl(null);
         }
-      }
-    }, 0);
+      });
+    }
 
     return () => {
       isMounted = false;
-      clearTimeout(authTimer);
+      if (unsubscribeAuth) unsubscribeAuth();
     };
   }, []);
 
@@ -228,15 +245,40 @@ export default function SplitShowcase({
     }
   };
 
-  // التحقق من الرمز السري hanbali2005
-  const handleUnlockAdmin = (e: React.FormEvent) => {
+  // تسجيل الدخول عبر Google للتحقق من حساب الإدارة
+  const handleUnlockAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcode.trim() === 'hanbali2005') {
-      setIsAdminUnlocked(true);
-      setPasscodeError(false);
-      sessionStorage.setItem('fc_admin_authed', 'true');
-    } else {
-      setPasscodeError(true);
+    setAuthErrorMsg('');
+    setOpenInNewTabUrl(null);
+    const auth = getClientAuth();
+    const provider = getGoogleProvider();
+    if (!auth || !provider) {
+      setAuthErrorMsg('تعذر تهيئة خدمة المصادقة السحابية.');
+      return;
+    }
+    try {
+      const outcome = await signInWithGoogleWithFallback(auth, provider);
+      if (outcome.status === 'redirecting') return;
+      if (outcome.status === 'closed') {
+        setAuthErrorMsg('تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية.');
+        return;
+      }
+      if (outcome.status === 'popup-blocked-iframe') {
+        setOpenInNewTabUrl(outcome.openUrl);
+        setAuthErrorMsg(
+          'قام المتصفح بحظر النافذة المنبثقة داخل إطار المعاينة. افتح الموقع في نافذة مستقلة لإتمام تسجيل الدخول.',
+        );
+        return;
+      }
+      const user = outcome.credential.user;
+      if (user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL) {
+        setIsAdminUnlocked(true);
+      } else {
+        setAuthErrorMsg('الحساب المحدد غير مصرح له بإدارة المعرض.');
+      }
+    } catch (err: unknown) {
+      console.error('Google Sign-In error:', err);
+      setAuthErrorMsg(getGoogleSignInErrorMessage(err));
     }
   };
 
@@ -649,7 +691,7 @@ export default function SplitShowcase({
               </div>
 
               {!isAdminUnlocked ? (
-                /* مصادقة الرمز السري */
+                /* مصادقة Google للإدارة */
                 <div className="rounded-3xl border border-purple-500/25 bg-[#0C0C14]/90 p-8 sm:p-10 text-center shadow-2xl backdrop-blur-xl">
                   <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-purple-500/30 bg-purple-950/40 text-purple-400">
                     <KeyRound className="size-7" />
@@ -658,31 +700,31 @@ export default function SplitShowcase({
                     لوحة تحكم إدارة المشاريع
                   </h3>
                   <p className="font-cairo text-xs sm:text-sm text-zinc-400 mb-6">
-                    أدخل الرمز السري للإدارة للوصول إلى لوحة رفع وإدارة المشاريع.
+                    سجّل الدخول بحساب Google المعتمد للإدارة للوصول إلى لوحة رفع وإدارة المشاريع.
                   </p>
 
                   <form onSubmit={handleUnlockAdmin} className="mx-auto max-w-sm space-y-4">
-                    <input
-                      type="password"
-                      value={passcode}
-                      onChange={(e) => {
-                        setPasscode(e.target.value);
-                        setPasscodeError(false);
-                      }}
-                      placeholder="الرمز السري للإدارة..."
-                      className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-3 text-center font-mono text-sm text-white placeholder-zinc-500 focus:border-purple-400 focus:outline-none"
-                      autoFocus
-                    />
-                    {passcodeError && (
-                      <p className="font-cairo text-xs text-rose-400">
-                        الرمز السري غير صحيح، يرجى المحاولة مرة أخرى.
-                      </p>
+                    {authErrorMsg && (
+                      <div className="space-y-2.5">
+                        <p className="font-cairo text-xs text-rose-400">{authErrorMsg}</p>
+                        {openInNewTabUrl && (
+                          <a
+                            href={openInNewTabUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 py-2.5 px-4 font-cairo text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 transition-colors"
+                          >
+                            <ExternalLink className="size-3.5" />
+                            <span>فتح الموقع في نافذة مستقلة</span>
+                          </a>
+                        )}
+                      </div>
                     )}
                     <button
                       type="submit"
-                      className="w-full rounded-xl bg-gradient-to-l from-purple-600 to-pink-600 py-3 font-kufi text-sm font-bold text-white shadow-lg shadow-purple-900/30 transition-transform active:scale-[0.98]"
+                      className="w-full rounded-xl bg-gradient-to-l from-purple-600 to-pink-600 py-3 font-kufi text-sm font-bold text-white shadow-lg shadow-purple-900/30 transition-transform active:scale-[0.98] cursor-pointer"
                     >
-                      دخول للوحة التحكم
+                      تسجيل الدخول بحساب Google
                     </button>
                   </form>
                 </div>
