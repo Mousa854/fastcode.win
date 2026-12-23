@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import Image from 'next/image';
 import { ArrowLeft, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/utils';
@@ -15,7 +16,7 @@ const NAV_LINKS = [
   { label: 'تواصل معي', href: '#contact' },
 ];
 
-const LOGO_SRC = '/assets/fastcode-logo.png';
+const LOGO_SRC = '/assets/fastcode-logo.webp';
 const MAX_LOGO_RETRIES = 2;
 
 export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProps) {
@@ -267,14 +268,13 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
                   className="pointer-events-none absolute inset-0 rounded-xl border border-white/10 bg-white/[0.04]"
                 />
               )}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 ref={logoImgRef}
                 src={logoSrc}
                 alt="شعار Fast-Code"
-                width={877}
-                height={845}
-                loading="eager"
+                width={256}
+                height={247}
+                priority
                 fetchPriority="high"
                 decoding="async"
                 onLoad={handleLogoLoad}
@@ -296,7 +296,7 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
           </a>
 
           {/* روابط سطح المكتب */}
-          <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
+          <nav className="hidden items-center gap-1.5 md:flex" aria-label="التنقل الرئيسي">
             {NAV_LINKS.map((link) => {
               const isActive = activeHref === link.href;
               return (
@@ -305,7 +305,7 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
                   href={link.href}
                   onClick={(e) => handleNavClick(link.href, e)}
                   className={cn(
-                    'relative whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition-colors',
+                    'relative inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-medium transition-colors',
                     isActive
                       ? 'text-white'
                       : 'text-zinc-300 hover:text-white',
@@ -337,11 +337,11 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
 
             <button
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="inline-flex size-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-white transition-colors hover:bg-white/[0.06] hover:text-white md:hidden"
+              className="inline-flex size-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-white transition-colors hover:bg-white/[0.06] hover:text-white md:hidden"
               aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+              {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
         </div>
@@ -356,22 +356,22 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className="overflow-hidden md:hidden"
             >
-              <div className="mt-2 rounded-2xl border border-white/10 bg-[#0A0A0A] p-3 shadow-2xl shadow-black/50">
-                <nav className="flex flex-col" aria-label="قائمة الجوال">
+              <div className="mt-2.5 rounded-2xl border border-white/10 bg-[#0A0A0A] p-3.5 shadow-2xl shadow-black/50">
+                <nav className="flex flex-col gap-1.5" aria-label="قائمة الجوال">
                   {NAV_LINKS.map((link) => (
                     <a
                       key={link.href}
                       href={link.href}
                       onClick={(e) => handleNavClick(link.href, e)}
                       className={cn(
-                        'flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors',
+                        'flex min-h-[46px] items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors',
                         activeHref === link.href
                           ? 'bg-white/[0.06] text-white'
                           : 'text-zinc-200 hover:bg-white/[0.04] hover:text-white',
                       )}
                     >
                       {link.label}
-                      <ArrowLeft className="size-3.5 opacity-50" />
+                      <ArrowLeft className="size-4 opacity-50" />
                     </a>
                   ))}
                 </nav>
@@ -381,10 +381,10 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
                     setMobileMenuOpen(false);
                     onContactClick();
                   }}
-                  className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-purple-600 to-cyan-500 font-kufi text-xs font-bold text-white"
+                  className="mt-3 flex h-12 min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-purple-600 to-cyan-500 font-kufi text-xs font-bold text-white"
                 >
                   ابدأ مشروعك الآن
-                  <ArrowLeft className="size-3.5" />
+                  <ArrowLeft className="size-4" />
                 </button>
               </div>
             </motion.div>

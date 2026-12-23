@@ -858,6 +858,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                 </div>
 
                 <select
+                  aria-label="تصفية الطلبات حسب نوع الطلب"
                   value={typeFilter}
                   onChange={(e) => {
                     const nextType = e.target.value as TypeFilter;
@@ -1030,6 +1031,7 @@ export default function SecretAdminModal({ isOpen, onClose }: SecretAdminModalPr
                               </div>
                               <div>
                                 <select
+                                  aria-label={`تغيير حالة طلب ${sub.name || 'العميل'}`}
                                   value={sub.status || 'جديد'}
                                   disabled={updatingStatusId === sub.id}
                                   onChange={(e) =>

@@ -77,7 +77,7 @@ const STUDENT_PROJECTS: StudentProject[] = [
     badgeLabel: 'الذكاء الاصطناعي',
     badgeTone: 'emerald',
     team: 'فريق الصف الحادي عشر',
-    image: '/assets/mustaqbal/project-mueen.jpg',
+    image: '/assets/mustaqbal/project-mueen.webp',
     details:
       'منصة تعليمية مدعومة بنماذج التكيّف المعرفي تقوم بتحليل سرعة استيعاب الطالب وتوليد تمارين تفاعلية مبسطة بالصوت والصورة لتناسب مختلف أساليب التعلم.',
     impact: 'رفع معدل الفهم والاستقلالية الدراسية بنسبة 38% خلال التجارب الصفية.',
@@ -90,7 +90,7 @@ const STUDENT_PROJECTS: StudentProject[] = [
     badgeLabel: 'الروبوتات والذكاء',
     badgeTone: 'emerald',
     team: 'نادي الروبوت المتقدم',
-    image: '/assets/mustaqbal/project-oryx4.jpg',
+    image: '/assets/mustaqbal/project-oryx4.webp',
     details:
       'روبوت مفصلي بستة محاور يعتمد على الرؤية الحاسوبية ومستشعرات الحساسية الدقيقة للتعرف على المواد المصنفة وفرزها بأمان تام دون تدخل بشري.',
     impact: 'المركز الأول في أولمبياد الروبوت المدرسي على مستوى منطقة الرياض.',
@@ -103,7 +103,7 @@ const STUDENT_PROJECTS: StudentProject[] = [
     badgeLabel: 'الاستدامة والطاقة',
     badgeTone: 'amber',
     team: 'مختبر الاستدامة والبيئة',
-    image: '/assets/mustaqbal/project-nakheel.jpg',
+    image: '/assets/mustaqbal/project-nakheel.webp',
     details:
       'تصميم حيوي مستلهم من هندسة سعف النخيل يسمح بتشتيت الحرارة العالية مع تتبع تلقائي لزاوية الشمس لزيادة كفاءة الألواح في المناخ الصحراوي.',
     impact: 'زيادة كفاءة التوليد بنسبة 24% مع خفض حرارة الأسطح بمقدار 6 درجات مئوية.',
@@ -116,7 +116,7 @@ const STUDENT_PROJECTS: StudentProject[] = [
     badgeLabel: 'التطبيقات الذكية',
     badgeTone: 'emerald',
     team: 'فريق حوسبة البرمجيات',
-    image: '/assets/mustaqbal/project-qatra.jpg',
+    image: '/assets/mustaqbal/project-qatra.webp',
     details:
       'نظام إنترنت أشياء متكامل يراقب رطوبة التربة وتدفق المياه المنزلي، ويعيد جدولة الري تلقائياً عبر تطبيق عربي متكامل متصل ببيانات الأرصاد.',
     impact: 'توفير أكثر من 18 ألف لتر من المياه شهرياً في النماذج التجريبية.',
@@ -129,7 +129,7 @@ const STUDENT_PROJECTS: StudentProject[] = [
     badgeLabel: 'الفنون الرقمية',
     badgeTone: 'navy',
     team: 'استوديو الفنون والوسائط',
-    image: '/assets/mustaqbal/project-atheer.jpg',
+    image: '/assets/mustaqbal/project-atheer.webp',
     details:
       'تجربة فنية حاسوبية تلتقط النبرات الصوتية والشعر العربي وتعيد تشكيلها في الوقت الحقيقي إلى تكوينات خطية متحركة تحافظ على قواعد الخط الأصيل.',
     impact: 'عُرض في الملتقى السنوي للفنون الرقمية وحصد إشادة لجان التحكيم.',
@@ -142,7 +142,7 @@ const STUDENT_PROJECTS: StudentProject[] = [
     badgeLabel: 'علوم الفضاء',
     badgeTone: 'amber',
     team: 'نادي الفلك والأقمار التعليمية',
-    image: '/assets/mustaqbal/project-cubesaud.jpg',
+    image: '/assets/mustaqbal/project-cubesaud.webp',
     details:
       'قمر اصطناعي تعليمي بحجم 1U مزود بمستشعرات الجسيمات الدقيقة والضغط الجوي ووحدة بث لاسلكي لإرسال القياسات المباشرة إلى محطة المدرسة.',
     impact: 'نجاح اختبار الإطلاق عبر المناطيد العلمية على ارتفاع 18 كيلومتراً.',
@@ -156,7 +156,7 @@ const ACADEMIC_STAGES: AcademicStage[] = [
     gradeLabel: '3 - 5 سنوات',
     summary: 'تنمية الفضول الفطري واللغات عبر التعلم الاستقصائي الممتع وبيئات اللعب المنظم.',
     curriculumTag: 'منهج ريجيو إميليا المطور',
-    image: '/assets/mustaqbal/program_kindergarten_1795459107796.jpg',
+    image: '/assets/mustaqbal/program_kindergarten_1795459107796.webp',
     highlights: [
       'فصول تفاعلية غنية بالوسائل الحسية والمكعبات الهندسية',
       'برنامج ثنائي اللغة يغرس حب العربية والإنجليزية مبكراً',
@@ -169,7 +169,7 @@ const ACADEMIC_STAGES: AcademicStage[] = [
     gradeLabel: 'الصفوف 1 - 6',
     summary: 'تأسيس متين في العلوم والرياضيات واللغة العربية مدعوماً بأنشطة الروبوت والبرمجة التأسيسية.',
     curriculumTag: 'مسار STEAM التأسيسي',
-    image: '/assets/mustaqbal/program_elementary_1795459107751.jpg',
+    image: '/assets/mustaqbal/program_elementary_1795459107751.webp',
     highlights: [
       'تعلّم الرياضيات والعلوم عبر التجارب المعملية وبناء النماذج',
       'مختبرات برمجة مرئية وتصميم ثلاثي الأبعاد منذ الصف الثالث',
@@ -182,7 +182,7 @@ const ACADEMIC_STAGES: AcademicStage[] = [
     gradeLabel: 'الصفوف 7 - 9',
     summary: 'تطوير التفكير المنطقي والنمذجة ثلاثية الأبعاد مع مشروعات عملية في إنترنت الأشياء والبرمجة.',
     curriculumTag: 'منهج كامبريدج للمرحلة المتوسطة',
-    image: '/assets/mustaqbal/program_middle_1795459108007.jpg',
+    image: '/assets/mustaqbal/program_middle_1795459108007.webp',
     highlights: [
       'تطوير تطبيقات الويب والهواتف والأنظمة المدمجة',
       'تأهيل مبكر للمنافسات العلمية والأولمبياد الوطني',
@@ -195,7 +195,7 @@ const ACADEMIC_STAGES: AcademicStage[] = [
     gradeLabel: 'الصفوف 10 - 12',
     summary: 'مسار الدبلومة الأمريكية والبكالوريا الدولية (IB DP) لإعداد الطلاب لأعرق الجامعات العالمية والمحلية.',
     curriculumTag: 'دبلوم IB & AP المعتمد',
-    image: '/assets/mustaqbal/program_highschool_1795459107972.jpg',
+    image: '/assets/mustaqbal/program_highschool_1795459107972.webp',
     highlights: [
       'اختيار مسارات تخصصية في الهندسة، الطب، أو الحوسبة',
       'إعداد شامل لاختبارات SAT، IELTS، والقبول الجامعي الدولي',
@@ -208,7 +208,7 @@ const ACADEMIC_STAGES: AcademicStage[] = [
     gradeLabel: 'مسار النخبة والموهبة',
     summary: 'برنامج تسريع تخصصي للطلاب المتفوقين في الخوارزميات، تعلم الآلة، وأولمبيادات الرياضيات.',
     curriculumTag: 'شراكات مع مراكز الذكاء الاصطناعي',
-    image: '/assets/mustaqbal/program_ai_gifted_1795459110450.jpg',
+    image: '/assets/mustaqbal/program_ai_gifted_1795459110450.webp',
     highlights: [
       'بناء نماذج تعلم الآلة وتحليل البيانات باستخدام Python',
       'ورش عمل أسبوعية مع مهندسين وباحثين متخصصين',
@@ -221,7 +221,7 @@ const ACADEMIC_STAGES: AcademicStage[] = [
     gradeLabel: 'كافة المراحل',
     summary: 'حاضنة أفكار لتأسيس المشاريع الناشئة وصقل المهارات القيادية وإتقان اللغات الأجنبية.',
     curriculumTag: 'حاضنة مستثمر الغد',
-    image: '/assets/mustaqbal/program_entrepreneurship_1795459109129.jpg',
+    image: '/assets/mustaqbal/program_entrepreneurship_1795459109129.webp',
     highlights: [
       'محاكاة إطلاق الشركات الناشئة وعرض الأفكار أمام لجان تحكيم',
       'مسابقات مناظرة باللغتين العربية والإنجليزية',
@@ -236,7 +236,7 @@ const CAMPUS_FACILITIES: CampusFacility[] = [
     title: 'مكتبة المستقبل الرقمية',
     tag: 'المعرفة والأبحاث',
     summary: 'صرح معرفي رقمي متصل بأكبر قواعد البيانات الأكاديمية العالمية مع قاعات هادئة للمطالعة والبحث الذاتي.',
-    image: '/assets/mustaqbal/facility-library.jpg',
+    image: '/assets/mustaqbal/facility-library.webp',
     capacity: '180 طالباً · أكثر من 35,000 مصدر',
   },
   {
@@ -244,7 +244,7 @@ const CAMPUS_FACILITIES: CampusFacility[] = [
     title: 'مجمع مختبرات الروبوت والذكاء الاصطناعي',
     tag: 'الذكاء الاصطناعي',
     summary: 'بيئات هندسية متقدمة مزودة بمحطات محاكاة برمجية، طابعات ثلاثية الأبعاد، ومنصات اختبار الذكاء الاصطناعي.',
-    image: '/assets/mustaqbal/facility-robotics.jpg',
+    image: '/assets/mustaqbal/facility-robotics.webp',
     capacity: '14 محطة هندسية وطابعات 3D صناعية',
   },
   {
@@ -252,7 +252,7 @@ const CAMPUS_FACILITIES: CampusFacility[] = [
     title: 'المسبح والصالة الرياضية الأولمبية',
     tag: 'الصحة والرياضة',
     summary: 'مجمع رياضي متكامل بمسبح أولمبي نصف قياسي وملاعب متعددة ومدرجات جماهيرية معتمدة للياقة البدنية والمنافسات.',
-    image: '/assets/mustaqbal/facility-pool.jpg',
+    image: '/assets/mustaqbal/facility-pool.webp',
     capacity: 'مسبح 25م + ملاعب داخلية مكيفة',
   },
   {
@@ -260,7 +260,7 @@ const CAMPUS_FACILITIES: CampusFacility[] = [
     title: 'مسرح الفنون والمؤتمرات التفاعلي',
     tag: 'الفنون والمؤتمرات',
     summary: 'قاعة كبرى تسع 650 مقعداً مجهزة بأنظمة صوتية ومعمارية ضوئية لاستضافة العروض الفنية والمناظرات السنوية.',
-    image: '/assets/mustaqbal/facility-auditorium.jpg',
+    image: '/assets/mustaqbal/facility-auditorium.webp',
     capacity: '650 مقعداً · شاشات 4K سينمائية',
   },
   {
@@ -268,7 +268,7 @@ const CAMPUS_FACILITIES: CampusFacility[] = [
     title: 'استديوهات التصميم والابتكار الإبداعي',
     tag: 'الابتكار والتصميم',
     summary: 'ورش عمل إبداعية ومساحات صانعين مخصصة لتحويل النماذج النظرية إلى ابتكارات ملموسة وفنون بصرية معاصرة.',
-    image: '/assets/mustaqbal/facility-makerspace.jpg',
+    image: '/assets/mustaqbal/facility-makerspace.webp',
     capacity: 'أجهزة قص ليزر وورش نماذج معمارية',
   },
   {
@@ -276,7 +276,7 @@ const CAMPUS_FACILITIES: CampusFacility[] = [
     title: 'العيادة الطبية والمطعم الصحي العضوي',
     tag: 'الصحة والتغذية',
     summary: 'رعاية صحية فورية على مدار الساعة مع وجبات عضوية متوازنة معدة يومياً بإشراف أخصائيي التغذية المعتمدين.',
-    image: '/assets/mustaqbal/facility-dining.jpg',
+    image: '/assets/mustaqbal/facility-dining.webp',
     capacity: 'طواقم تمريض دائمة ووجبات طازجة يومياً',
   },
 ];
@@ -286,25 +286,25 @@ const TOUR_ZONES = [
     id: 'atrium',
     name: 'البهو الأكاديمي المركزي',
     description: 'ساحة مضيئة بإضاءة طبيعية ومساحات تفاعلية خضراء تربط مباني المراحل الدراسية.',
-    image: '/assets/mustaqbal/campus-hero-360.jpg',
+    image: '/assets/mustaqbal/campus-hero-360.webp',
   },
   {
     id: 'robotics',
     name: 'مختبر الروبوتات والذكاء الاصطناعي',
     description: 'معمل مجهز بأذرع آلية، طائرات مسيّرة تعليمية، ومحطات تصميم وبرمجة متقدمة.',
-    image: '/assets/mustaqbal/facility-robotics.jpg',
+    image: '/assets/mustaqbal/facility-robotics.webp',
   },
   {
     id: 'library',
     name: 'مكتبة المستقبل الرقمية',
     description: 'قاعات بحث فردية وجماعية هادئة بإطلالات زجاجية على الحدائق الداخلية.',
-    image: '/assets/mustaqbal/facility-library.jpg',
+    image: '/assets/mustaqbal/facility-library.webp',
   },
   {
     id: 'auditorium',
     name: 'مسرح المؤتمرات والفنون',
     description: 'مسرح مجهز لاستضافة المؤتمرات الطلابية، حفلات التخرج، وعروض المسرح المدرسي.',
-    image: '/assets/mustaqbal/facility-auditorium.jpg',
+    image: '/assets/mustaqbal/facility-auditorium.webp',
   },
 ];
 
@@ -509,11 +509,11 @@ export default function MustaqbalAcademyPreviewPage() {
         </div>
 
         {/* شريط التبويبات على الجوال */}
-        <nav aria-label="أقسام أكاديمية المستقبل للجوال" className="md:hidden border-t border-[#0f2942]/8 bg-[#f8f9ff]/95 px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <nav aria-label="أقسام أكاديمية المستقبل للجوال" className="md:hidden border-t border-[#0f2942]/8 bg-[#f8f9ff]/95 px-4 py-2.5 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setActiveView('projects')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
               activeView === 'projects'
                 ? 'bg-[#0f2942] text-white'
                 : 'bg-white text-[#43474d] border border-[#c3c6ce]/40'
@@ -524,7 +524,7 @@ export default function MustaqbalAcademyPreviewPage() {
           <button
             type="button"
             onClick={() => setActiveView('programs')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
               activeView === 'programs'
                 ? 'bg-[#0f2942] text-white'
                 : 'bg-white text-[#43474d] border border-[#c3c6ce]/40'
@@ -535,7 +535,7 @@ export default function MustaqbalAcademyPreviewPage() {
           <button
             type="button"
             onClick={() => setActiveView('facilities')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
               activeView === 'facilities'
                 ? 'bg-[#0f2942] text-white'
                 : 'bg-white text-[#43474d] border border-[#c3c6ce]/40'
@@ -966,7 +966,7 @@ export default function MustaqbalAcademyPreviewPage() {
                 <section className="relative rounded-3xl overflow-hidden shadow-xl bg-[#0f2942] text-white min-h-[440px] flex flex-col justify-between p-6 sm:p-10">
                   <div className="absolute inset-0 z-0 opacity-40">
                     <ShimmerAcademyImage
-                      src="/assets/mustaqbal/campus-hero-360.jpg"
+                      src="/assets/mustaqbal/campus-hero-360.webp"
                       alt="مرافق أكاديمية المستقبل المتطورة"
                       fill
                       sizes="(min-width: 1280px) 1200px, 100vw"
@@ -1197,13 +1197,15 @@ export default function MustaqbalAcademyPreviewPage() {
                           />
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-[#43474d] block mb-1">
+                          <label htmlFor="booking-grade-level" className="text-xs font-bold text-[#43474d] block mb-1">
                             المرحلة الدراسية
                           </label>
                           <select
+                            id="booking-grade-level"
+                            aria-label="المرحلة الدراسية"
                             value={gradeLevel}
                             onChange={(e) => setGradeLevel(e.target.value)}
-                            className="w-full bg-[#eff4ff] px-4 py-2.5 rounded-full text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#006c4a]/50"
+                            className="w-full min-h-[44px] bg-[#eff4ff] px-4 py-2.5 rounded-full text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#006c4a]/50"
                           >
                             <option>الابتدائية (بنين/بنات)</option>
                             <option>المتوسطة</option>
@@ -1214,13 +1216,15 @@ export default function MustaqbalAcademyPreviewPage() {
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-[#43474d] block mb-1">
+                        <label htmlFor="booking-visit-slot" className="text-xs font-bold text-[#43474d] block mb-1">
                           اليوم المناسب
                         </label>
                         <select
+                          id="booking-visit-slot"
+                          aria-label="اليوم المناسب لحجز الزيارة"
                           value={visitSlot}
                           onChange={(e) => setVisitSlot(e.target.value)}
-                          className="w-full bg-[#eff4ff] px-4 py-2.5 rounded-full text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#006c4a]/50"
+                          className="w-full min-h-[44px] bg-[#eff4ff] px-4 py-2.5 rounded-full text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#006c4a]/50"
                         >
                           <option>الأحد القادم • 10:00 صباحاً</option>
                           <option>الثلاثاء القادم • 11:30 صباحاً</option>

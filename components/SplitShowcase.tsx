@@ -788,10 +788,12 @@ export default function SplitShowcase({
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="block font-kufi text-xs font-bold text-zinc-300">
+                          <label htmlFor="new-project-category" className="block font-kufi text-xs font-bold text-zinc-300">
                             التصنيف *
                           </label>
                           <select
+                            id="new-project-category"
+                            aria-label="تصنيف المشروع"
                             value={newCategory}
                             onChange={(e) => setNewCategory(e.target.value)}
                             className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs sm:text-sm text-white focus:border-cyan-400 focus:outline-none"

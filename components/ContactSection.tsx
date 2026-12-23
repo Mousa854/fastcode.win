@@ -641,6 +641,7 @@ export default function ContactSection({
                     <div className="relative flex items-center rounded-2xl bg-[#0c0c11] border border-white/10 focus-within:border-white/30 transition-colors overflow-hidden">
                         {/* Country code selector */}
                         <select
+                          aria-label="رمز الدولة لرقم الواتساب"
                           value={countryCode}
                           onChange={(e) => {
                             setCountryCode(e.target.value);
