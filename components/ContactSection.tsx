@@ -441,10 +441,16 @@ export default function ContactSection({
             className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
             onClick={() => setIsWhatsAppModalOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-md rounded-3xl border border-purple-500/40 bg-[#0E0E15] p-6 text-center text-white shadow-2xl shadow-purple-950/60 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wa-modal-title"
+            className="relative z-10 w-full max-w-md rounded-3xl border border-purple-500/40 bg-[#0E0E15] p-6 text-center text-white shadow-2xl shadow-purple-950/60 space-y-5 animate-in fade-in zoom-in-95 duration-200"
+          >
             <button
               type="button"
               onClick={() => setIsWhatsAppModalOpen(false)}
+              aria-label="إغلاق نافذة التواصل المباشر"
               className="absolute left-4 top-4 rounded-xl p-1.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
             >
               <X className="size-5" />
@@ -455,7 +461,7 @@ export default function ContactSection({
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-kufi text-lg font-bold text-white">
+              <h3 id="wa-modal-title" className="font-kufi text-lg font-bold text-white">
                 التواصل المباشر مع Fast-Code
               </h3>
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed font-tajawal">
@@ -497,7 +503,7 @@ export default function ContactSection({
 
       <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
         {/* Section Header */}
-        <div className="text-center space-y-4">
+        <header className="text-center space-y-4">
           <div className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-purple-300 cursor-default">
             <Sparkles className="size-3.5 text-cyan-400" />
             <span className="relative z-10">ابدأ الآن</span>
@@ -512,7 +518,7 @@ export default function ContactSection({
           <p className="font-tajawal text-xs sm:text-base text-[#FFFFFF] font-medium max-w-xl mx-auto leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
             املأ نموذج المشروع وسنقوم بدراسة متطلباتك والرد عليك بعرض سعر مخصص في أقل من 24 ساعة.
           </p>
-        </div>
+        </header>
 
         {/* Main Form Card */}
         <div className="contact-form-card rounded-3xl border border-white/10 bg-[#111116] overflow-hidden break-words [word-wrap:break-word] shadow-2xl shadow-black/50">

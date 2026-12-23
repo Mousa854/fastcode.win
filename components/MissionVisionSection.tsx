@@ -45,7 +45,7 @@ export default function MissionVisionSection({
       {/* الحاوية الرئيسية بعرض مدروس max-w-5xl مع هوامش مريحة ومضبوطة للجوال */}
       <div className="relative z-10 mx-auto max-w-4xl lg:max-w-5xl space-y-5 sm:space-y-8 lg:space-y-9">
         {/* العنوان الرئيسي */}
-        <div className="mx-auto max-w-2xl space-y-1.5 sm:space-y-2 text-center">
+        <header className="mx-auto max-w-2xl space-y-1.5 sm:space-y-2 text-center">
           <p className="font-kufi text-[11px] font-bold tracking-wide text-cyan-300 sm:text-sm">
             الرؤية والرسالة · نموذج عمل Fast-Code
           </p>
@@ -55,7 +55,7 @@ export default function MissionVisionSection({
               سورية رقمية متقدمة
             </span>
           </h2>
-        </div>
+        </header>
 
         {/* 1. كروت الأرقام الثلاثة (ترتيب منطقي: الهدف ثم الرسالة ثم الأسعار - عرض أفقي مدمج على الجوال لمنع التضخم العمودي) */}
         <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-3 md:gap-7 lg:gap-8">
@@ -152,9 +152,9 @@ export default function MissionVisionSection({
           {/* الفقرة 1 (اليمين): المشكلة */}
           <article className="mission-article-card relative flex h-full flex-col gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-pink-500/20 bg-[#101018]/85 p-3.5 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(236,72,153,0.18)] transition-colors hover:border-pink-400/40 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
-              <span className="font-kufi text-xs sm:text-sm font-bold text-[#FFFFFF]">
+              <h3 className="font-kufi text-xs sm:text-sm font-bold text-[#FFFFFF]">
                 01. التحدي السابق
-              </span>
+              </h3>
               <div className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-rose-300 shrink-0">
                 <Layers className="size-3.5 sm:size-4" />
               </div>
@@ -169,9 +169,9 @@ export default function MissionVisionSection({
           {/* الفقرة 2 (الوسط): الحل */}
           <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-gradient-to-b from-purple-500/[0.1] to-blue-500/[0.04] p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_28px_-6px_rgba(168,85,247,0.25)] transition-colors hover:border-purple-400/50 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
-              <span className="font-kufi text-xs sm:text-sm font-bold text-purple-300">
+              <h3 className="font-kufi text-xs sm:text-sm font-bold text-purple-300">
                 02. حل Fast-Code الذكي
-              </span>
+              </h3>
               <motion.div
                 whileHover={{ rotate: 12 }}
                 className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-purple-400/30 bg-purple-500/15 text-purple-300 shrink-0"
@@ -196,9 +196,9 @@ export default function MissionVisionSection({
           {/* الفقرة 3 (اليسار): القيمة */}
           <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[#101018]/85 p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(34,211,238,0.18)] transition-colors hover:border-cyan-400/40 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
-              <span className="font-kufi text-xs sm:text-sm font-bold text-cyan-300">
+              <h3 className="font-kufi text-xs sm:text-sm font-bold text-cyan-300">
                 03. القيمة المستدامة
-              </span>
+              </h3>
               <motion.div
                 whileHover={{ scale: 1.08 }}
                 className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-500/10 text-cyan-300 shrink-0"

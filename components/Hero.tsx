@@ -111,8 +111,8 @@ export default function Hero({ onExploreClick, onContactClick, isLoading = false
               transition={{ duration: 0.55, delay: 0.12, ease: 'easeOut' }}
               className="mx-auto max-w-xl text-balance font-cairo text-sm font-medium leading-relaxed text-[#FFFFFF] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] sm:text-base"
             >
-              نطوّر منصات ويب فائقة السرعة، تلبي أعلى معايير الأداء وتمنح
-              عملاءك تجربة استخدام استثنائية من اليوم الأول.
+              نطوّر منصات ومتاجر ويب فائقة السرعة في دمشق وسوريا، تلبي أعلى معايير الأداء
+              وتمنح عملاءك تجربة استخدام استثنائية من اليوم الأول.
             </motion.p>
 
             <motion.div

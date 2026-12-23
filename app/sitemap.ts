@@ -13,6 +13,11 @@ const ROUTES: Array<{
     priority: 1.0,
   },
   {
+    path: '/blog/web-design-companies-syria',
+    changeFrequency: 'monthly',
+    priority: 0.9,
+  },
+  {
     path: '/projects/mustaqbal-academy',
     changeFrequency: 'monthly',
     priority: 0.8,

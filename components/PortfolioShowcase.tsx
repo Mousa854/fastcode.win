@@ -219,9 +219,9 @@ function HeroMiniPreview({ model }: { model: PortfolioModel }) {
               <span className="mb-1 rounded-full border border-[#f2ca50]/30 bg-[#1b1b1d]/90 px-2 py-0.5 text-[9px] font-bold text-[#f2ca50]">
                 طعم المشاوي الشامية على أصولها
               </span>
-              <h4 className="max-w-[270px] text-[13px] font-black leading-snug text-white">
+              <p className="max-w-[270px] text-[13px] font-black leading-snug text-white">
                 ليالي الشام.. أصالة النكهة وتجربة الضيافة الدمشقية
-              </h4>
+              </p>
               <div className="mt-2 flex items-center gap-1.5">
                 <span className="rounded-full bg-[#d4af37] px-2.5 py-1 text-[9px] font-black text-[#241a00]">
                   تصفح المنيو واطلب الآن
@@ -297,9 +297,9 @@ function HeroMiniPreview({ model }: { model: PortfolioModel }) {
               <span className="mb-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[9px] font-bold text-[#89f5e7] backdrop-blur-sm">
                 التسجيل مفتوح 2025 - 2026
               </span>
-              <h4 className="text-[13px] font-black leading-snug text-white">
+              <p className="text-[13px] font-black leading-snug text-white">
                 نصنع قادة المستقبل.. <span className="text-[#89f5e7]">تعليم حديث</span> يجمع بين الأصالة والابتكار
-              </h4>
+              </p>
               <p className="mt-1 text-[10px] font-medium text-slate-200">
                 منهاج ثنائي اللغة • مختبرات STEM • لوحة شرف • نموذج تسجيل
               </p>
@@ -353,9 +353,9 @@ function HeroMiniPreview({ model }: { model: PortfolioModel }) {
             {/* Hero Text + Operating Theatre Photo Card */}
             <div className="relative z-10 my-auto grid grid-cols-12 items-center gap-2">
               <div className="col-span-7 text-right">
-                <h4 className="text-[12px] font-black leading-snug text-[#191c1e]">
+                <p className="text-[12px] font-black leading-snug text-[#191c1e]">
                   نعيد إليك حرية الحركة.. جراحة العظام والمفاصل
-                </h4>
+                </p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   <span className="rounded-md bg-[#002113] px-2 py-0.5 text-[9px] font-bold text-[#00d494]">
                     احجز بالعيادة
@@ -435,9 +435,9 @@ function HeroMiniPreview({ model }: { model: PortfolioModel }) {
               <span className="mb-1 inline-block rounded-full bg-[#006c4a]/90 px-2 py-0.5 text-[9px] font-bold text-white">
                 الناقل الوطني الموثوق الأول
               </span>
-              <h4 className="text-[13px] font-black leading-snug text-white">
+              <p className="text-[13px] font-black leading-snug text-white">
                 سفر آمن، مواعيد دقيقة، وراحة تليق بكم وبعائلاتكم
-              </h4>
+              </p>
             </div>
 
             {/* Floating Booking Widget Preview */}
@@ -489,9 +489,9 @@ function HeroMiniPreview({ model }: { model: PortfolioModel }) {
                 <span className="mb-0.5 self-start rounded bg-[#ffbd63]/95 px-1.5 py-0.5 text-[8px] font-black text-[#2a1800]">
                   ضيافة دمشقية خمس نجوم
                 </span>
-                <h4 className="text-[12px] font-black leading-snug">
+                <p className="text-[12px] font-black leading-snug">
                   أصالة الضيافة الدمشقية وإقامة راقية في قلب دمشق
-                </h4>
+                </p>
               </div>
             </div>
 

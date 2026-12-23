@@ -1,215 +1,44 @@
-'use client';
+import type { Metadata } from 'next';
+import HomePageClient from '@/components/HomePageClient';
+import SyriaCoverageFaqSection from '@/components/SyriaCoverageFaqSection';
 
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import dynamic from 'next/dynamic';
-import Navbar from '@/components/Navbar';
-import Hero from '@/components/Hero';
-import Footer from '@/components/Footer';
-import {
-  MissionVisionSkeleton,
-  PortfolioSectionSkeleton,
-  ContactSectionSkeleton,
-  AdminModalSkeleton,
-} from '@/components/SectionSkeletons';
-import { ScrollProgress } from '@/components/magic/scroll-progress';
-const PENDING_ADMIN_REDIRECT_KEY = 'fc_pending_admin_redirect';
+const PAGE_URL = 'https://fastcode.win';
+const PAGE_TITLE = 'Fast-Code | تصميم وبرمجة المواقع السريعة والتطبيقات الذكية';
+const PAGE_DESCRIPTION =
+  'Fast-Code استوديو رقمي لتصميم وبرمجة المواقع السريعة والتطبيقات الذكية في سورية والعالم العربي. تصفح نماذجنا التفاعلية الحية واطلب عرض سعر مخصص خلال 24 ساعة.';
 
-// =========================================================================
-// Progressive Lazy Loading & Code-Splitting Pipeline
-// Priority 1: Hero (bundled eagerly for instantaneous First Contentful Paint)
-// Priority 2: MissionVisionSection (loaded first right after Hero mount)
-// Priority 3: PortfolioShowcase (loaded next on scroll proximity / idle)
-// Priority 4: ContactSection (loaded next on scroll proximity / idle / CTA click)
-// =========================================================================
-
-const MissionVisionSection = dynamic(() => import('@/components/MissionVisionSection'), {
-  ssr: false,
-  loading: () => <MissionVisionSkeleton sectionId="mission" />,
-});
-
-const PortfolioShowcase = dynamic(() => import('@/components/PortfolioShowcase'), {
-  ssr: false,
-  loading: () => <PortfolioSectionSkeleton sectionId="showcase" />,
-});
-
-const ContactSection = dynamic(() => import('@/components/ContactSection'), {
-  ssr: false,
-  loading: () => <ContactSectionSkeleton sectionId="contact" />,
-});
-
-// Lazy-load SecretAdminModal strictly on demand (never loaded until opened)
-const SecretAdminModal = dynamic(() => import('@/components/SecretAdminModal'), {
-  ssr: false,
-  loading: () => <AdminModalSkeleton />,
-});
+export const metadata: Metadata = {
+  title: {
+    absolute: PAGE_TITLE,
+  },
+  description: PAGE_DESCRIPTION,
+  alternates: {
+    canonical: PAGE_URL,
+  },
+  openGraph: {
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+    url: PAGE_URL,
+    siteName: 'Fast-Code',
+    type: 'website',
+    locale: 'ar_AR',
+    images: [
+      {
+        url: '/assets/fastcode-logo.png',
+        width: 877,
+        height: 845,
+        alt: 'شعار Fast-Code لتصميم وبرمجة المواقع والتطبيقات الذكية',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+    images: ['/assets/fastcode-logo.png'],
+  },
+};
 
 export default function HomePage() {
-  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
-  const [hasOpenedAdmin, setHasOpenedAdmin] = useState(false);
-
-  // Progressive Priority Loading States
-  const [loadMission, setLoadMission] = useState(false);
-  const [loadShowcase, setLoadShowcase] = useState(false);
-  const [loadContact, setLoadContact] = useState(false);
-
-  const showcaseContainerRef = useRef<HTMLDivElement | null>(null);
-  const contactContainerRef = useRef<HTMLDivElement | null>(null);
-
-  // Handle return from Firebase Google Redirect
-  useEffect(() => {
-    try {
-      if (window.sessionStorage.getItem(PENDING_ADMIN_REDIRECT_KEY) === '1') {
-        window.sessionStorage.removeItem(PENDING_ADMIN_REDIRECT_KEY);
-        queueMicrotask(() => {
-          setHasOpenedAdmin(true);
-          setIsAdminModalOpen(true);
-        });
-      }
-    } catch {
-      // ignore storage access issues
-    }
-  }, []);
-
-  // Priority-Ordered Staged Loading Orchestration
-  useEffect(() => {
-    // Stage 2 (Priority 2): Trigger Mission & Vision right after Hero mounts
-    const timerMission = setTimeout(() => {
-      setLoadMission(true);
-    }, 40);
-
-    // If IntersectionObserver is unavailable, load all sequentially in timer callbacks
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      const fallbackTimer = setTimeout(() => {
-        setLoadMission(true);
-        setLoadShowcase(true);
-        setLoadContact(true);
-      }, 0);
-      return () => {
-        clearTimeout(timerMission);
-        clearTimeout(fallbackTimer);
-      };
-    }
-
-    // Scroll Proximity Observer (preload section 400px before reaching it)
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const sectionName = entry.target.getAttribute('data-lazy-section');
-            if (sectionName === 'showcase') {
-              setLoadShowcase(true);
-            } else if (sectionName === 'contact') {
-              setLoadContact(true);
-            }
-          }
-        }
-      },
-      { rootMargin: '400px 0px 400px 0px' },
-    );
-
-    if (showcaseContainerRef.current) observer.observe(showcaseContainerRef.current);
-    if (contactContainerRef.current) observer.observe(contactContainerRef.current);
-
-    // Staged Idle Fallback Pipeline: Ensures sections load in strict priority order
-    // Priority: Section 1 Hero (0ms) -> Section 2 Mission (40ms) -> Section 3 Showcase (800ms) -> Section 4 Contact (1600ms)
-    const timerShowcase = setTimeout(() => {
-      setLoadShowcase(true);
-    }, 800);
-
-    const timerContact = setTimeout(() => {
-      setLoadContact(true);
-    }, 1600);
-
-    return () => {
-      clearTimeout(timerMission);
-      clearTimeout(timerShowcase);
-      clearTimeout(timerContact);
-      observer.disconnect();
-    };
-  }, []);
-
-  const handleOpenSecretAdmin = () => {
-    setHasOpenedAdmin(true);
-    setIsAdminModalOpen(true);
-  };
-
-  const scrollToContact = useCallback(() => {
-    setLoadContact(true);
-    const contactEl = document.getElementById('contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      setTimeout(() => {
-        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
-  }, []);
-
-  const scrollToShowcase = useCallback(() => {
-    setLoadShowcase(true);
-    const showcaseEl = document.getElementById('showcase');
-    if (showcaseEl) {
-      showcaseEl.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      setTimeout(() => {
-        document.getElementById('showcase')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
-  }, []);
-
-  return (
-    <div className="flex min-h-screen flex-col bg-[#0A0A0A] text-[#F3F4F6] selection:bg-purple-500/30 selection:text-white">
-      <ScrollProgress />
-
-      {/* Top Bar Navigation */}
-      <Navbar
-        onContactClick={scrollToContact}
-        onOpenSecretAdmin={handleOpenSecretAdmin}
-      />
-
-      <main className="flex w-full flex-1 flex-col">
-        {/* 1. First Page / Priority 1: Full-Viewport Hero Section (immediate eager render) */}
-        <Hero
-          onExploreClick={scrollToShowcase}
-          onContactClick={scrollToContact}
-        />
-
-        {/* 2. Second Page / Priority 2: Mission, Vision & Pricing Section (رسالتنا ورؤيتنا) */}
-        {loadMission ? (
-          <MissionVisionSection onContactClick={scrollToContact} />
-        ) : (
-          <MissionVisionSkeleton sectionId="mission" />
-        )}
-
-        {/* 3. Third Page / Priority 3: Portfolio Section (استعراض النماذج) */}
-        <div ref={showcaseContainerRef} data-lazy-section="showcase">
-          {loadShowcase ? (
-            <PortfolioShowcase />
-          ) : (
-            <PortfolioSectionSkeleton sectionId="showcase" />
-          )}
-        </div>
-
-        {/* 4. Fourth Page / Priority 4: Minimal High-Converting Contact Section */}
-        <div ref={contactContainerRef} data-lazy-section="contact">
-          {loadContact ? (
-            <ContactSection />
-          ) : (
-            <ContactSectionSkeleton sectionId="contact" />
-          )}
-        </div>
-      </main>
-
-      {/* Footer */}
-      <Footer />
-
-      {/* Secret Admin Panel (Lazy-loaded strictly on demand on triple-click in Navbar) */}
-      {(hasOpenedAdmin || isAdminModalOpen) && (
-        <SecretAdminModal
-          isOpen={isAdminModalOpen}
-          onClose={() => setIsAdminModalOpen(false)}
-        />
-      )}
-    </div>
-  );
+  return <HomePageClient seoSection={<SyriaCoverageFaqSection />} />;
 }
