@@ -184,7 +184,7 @@ export default function SplitShowcase({
       try {
         const res = await fetch('/api/showcase');
         if (res.ok && isMounted) {
-          const data = await res.json();
+          const data = (await res.json()) as { projects?: ShowcaseProject[] };
           if (Array.isArray(data.projects)) {
             setProjects(data.projects);
             try {
@@ -331,7 +331,7 @@ export default function SplitShowcase({
       });
 
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as { project: ShowcaseProject };
         setProjects((prev) => [data.project, ...prev]);
         localStorage.setItem(
           'fc_showcase_projects',
@@ -398,7 +398,7 @@ export default function SplitShowcase({
         body: JSON.stringify(sample),
       });
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as { project: ShowcaseProject };
         setProjects((prev) => [data.project, ...prev]);
       } else {
         const localProj: ShowcaseProject = {

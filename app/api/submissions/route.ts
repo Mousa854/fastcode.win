@@ -35,11 +35,22 @@ function disabledInProductionResponse() {
 
 function ensureDataFile(): ProjectSubmission[] {
   try {
+    if (typeof process === 'undefined' || !fs || typeof fs.existsSync !== 'function') {
+      return [];
+    }
     if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      try {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      } catch {
+        return [];
+      }
     }
     if (!fs.existsSync(DATA_FILE)) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify(SAMPLE_SUBMISSIONS, null, 2), 'utf-8');
+      try {
+        fs.writeFileSync(DATA_FILE, JSON.stringify(SAMPLE_SUBMISSIONS, null, 2), 'utf-8');
+      } catch {
+        // Read-only filesystem in Cloudflare Workers
+      }
       return SAMPLE_SUBMISSIONS;
     }
     const content = fs.readFileSync(DATA_FILE, 'utf-8');
@@ -55,6 +66,9 @@ function ensureDataFile(): ProjectSubmission[] {
 
 function saveDataFile(submissions: ProjectSubmission[]): boolean {
   try {
+    if (typeof process === 'undefined' || !fs || typeof fs.writeFileSync !== 'function') {
+      return false;
+    }
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
@@ -139,7 +153,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = ((await req.json()) || {}) as Record<string, any>;
     const rawName = typeof body.name === 'string' ? body.name.trim() : '';
     const rawWhatsapp = typeof body.whatsappNumber === 'string' ? body.whatsappNumber.trim() : '';
     if (!rawName || !rawWhatsapp) {

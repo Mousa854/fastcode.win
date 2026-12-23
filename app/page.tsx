@@ -12,7 +12,7 @@ import {
   AdminModalSkeleton,
 } from '@/components/SectionSkeletons';
 import { ScrollProgress } from '@/components/magic/scroll-progress';
-import { PENDING_ADMIN_REDIRECT_KEY } from '@/lib/firebase';
+const PENDING_ADMIN_REDIRECT_KEY = 'fc_pending_admin_redirect';
 
 // =========================================================================
 // Progressive Lazy Loading & Code-Splitting Pipeline

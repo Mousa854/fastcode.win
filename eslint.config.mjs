@@ -4,7 +4,7 @@ import firebaseSecurityRules from "@firebase/eslint-plugin-security-rules";
 
 export default defineConfig([
   {
-    ignores: ["public/**", ".next/**", ".open-next/**", ".wrangler/**"],
+    ignores: ["public/**", ".next/**", ".open-next/**", ".wrangler/**", "worker-configuration.d.ts"],
   },
   {
     extends: [...next],

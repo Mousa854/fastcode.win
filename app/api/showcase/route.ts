@@ -96,11 +96,22 @@ const DEFAULT_PROJECTS: ShowcaseProject[] = [
 
 function ensureDataFile(): ShowcaseProject[] {
   try {
+    if (typeof process === 'undefined' || !fs || typeof fs.existsSync !== 'function') {
+      return DEFAULT_PROJECTS;
+    }
     if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      try {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      } catch {
+        return DEFAULT_PROJECTS;
+      }
     }
     if (!fs.existsSync(DATA_FILE)) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_PROJECTS, null, 2), 'utf-8');
+      try {
+        fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_PROJECTS, null, 2), 'utf-8');
+      } catch {
+        // Read-only filesystem in Cloudflare Workers / serverless
+      }
       return DEFAULT_PROJECTS;
     }
     const content = fs.readFileSync(DATA_FILE, 'utf-8');
@@ -116,6 +127,9 @@ function ensureDataFile(): ShowcaseProject[] {
 
 function saveDataFile(projects: ShowcaseProject[]): boolean {
   try {
+    if (typeof process === 'undefined' || !fs || typeof fs.writeFileSync !== 'function') {
+      return false;
+    }
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
@@ -143,8 +157,8 @@ export async function GET() {
 // POST /api/showcase - إضافة مشروع جديد بنسبة 1:1
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    if (!body.title || !body.imageUrl) {
+    const body = (await req.json()) as Record<string, any>;
+    if (!body || !body.title || !body.imageUrl) {
       return NextResponse.json(
         { error: 'عنوان المشروع وصورة 1:1 مطلوبان.' },
         { status: 400, headers: { 'Cache-Control': 'no-store' } },
