@@ -45,13 +45,7 @@ export default function MissionVisionSection({
       {/* الحاوية الرئيسية بعرض مدروس max-w-5xl مع هوامش مريحة ومضبوطة للجوال */}
       <div className="relative z-10 mx-auto max-w-4xl lg:max-w-5xl space-y-5 sm:space-y-8 lg:space-y-9">
         {/* العنوان الرئيسي */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto max-w-2xl space-y-1.5 sm:space-y-2 text-center"
-        >
+        <div className="mx-auto max-w-2xl space-y-1.5 sm:space-y-2 text-center">
           <p className="font-kufi text-[11px] font-bold tracking-wide text-cyan-300 sm:text-sm">
             الرؤية والرسالة · نموذج عمل Fast-Code
           </p>
@@ -61,18 +55,12 @@ export default function MissionVisionSection({
               سورية رقمية متقدمة
             </span>
           </h2>
-        </motion.div>
+        </div>
 
         {/* 1. كروت الأرقام الثلاثة (ترتيب منطقي: الهدف ثم الرسالة ثم الأسعار - عرض أفقي مدمج على الجوال لمنع التضخم العمودي) */}
         <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-3 md:gap-7 lg:gap-8">
           {/* كارت 1 (أولاً منطقياً): هدفنا +1,000 مشروع منشور حقيقي */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-            className="relative h-full overflow-hidden"
-          >
+          <div className="relative h-full overflow-hidden">
             <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[rgba(16,16,24,0.92)] shadow-[0_0_20px_-6px_rgba(34,211,238,0.12)]">
               <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
                 <motion.div
@@ -98,16 +86,10 @@ export default function MissionVisionSection({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* كارت 2 (ثانياً منطقياً): رسالتنا سورية جديدة متقدمة */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="relative h-full overflow-hidden"
-          >
+          <div className="relative h-full overflow-hidden">
             <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-purple-500/25 bg-[rgba(18,16,28,0.92)] shadow-[0_0_20px_-6px_rgba(168,85,247,0.14)]">
               <div className="relative flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
                 <motion.div
@@ -133,16 +115,10 @@ export default function MissionVisionSection({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* كارت 3 (ثالثاً منطقياً): أسعارنا الأرخص بالسوق */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="relative h-full overflow-hidden"
-          >
+          <div className="relative h-full overflow-hidden">
             <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-emerald-500/20 bg-[rgba(16,16,24,0.92)] shadow-[0_0_20px_-6px_rgba(16,185,129,0.12)]">
               <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
                 <motion.div
@@ -168,19 +144,13 @@ export default function MissionVisionSection({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* 2. قسم الصياغة التسويقية (The Gap & Solution - Bottom Row - مدمج للجوال ومريح للديسكتوب) */}
         <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-3 lg:gap-8">
           {/* الفقرة 1 (اليمين): المشكلة */}
-          <motion.article
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mission-article-card relative flex h-full flex-col gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-pink-500/20 bg-[#101018]/85 p-3.5 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(236,72,153,0.18)] transition-colors hover:border-pink-400/40 overflow-hidden break-words [word-wrap:break-word]"
-          >
+          <article className="mission-article-card relative flex h-full flex-col gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-pink-500/20 bg-[#101018]/85 p-3.5 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(236,72,153,0.18)] transition-colors hover:border-pink-400/40 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
               <span className="font-kufi text-xs sm:text-sm font-bold text-[#FFFFFF]">
                 01. التحدي السابق
@@ -194,16 +164,10 @@ export default function MissionVisionSection({
               التكلفة العالية والوقت الطويل، ما حرم المشاريع الصغيرة والمتوسطة من
               هذه الميزة التنافسية.
             </p>
-          </motion.article>
+          </article>
 
           {/* الفقرة 2 (الوسط): الحل */}
-          <motion.article
-            initial={{ opacity: 0, y: 22 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-gradient-to-b from-purple-500/[0.1] to-blue-500/[0.04] p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_28px_-6px_rgba(168,85,247,0.25)] transition-colors hover:border-purple-400/50 overflow-hidden break-words [word-wrap:break-word]"
-          >
+          <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-gradient-to-b from-purple-500/[0.1] to-blue-500/[0.04] p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_28px_-6px_rgba(168,85,247,0.25)] transition-colors hover:border-purple-400/50 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
               <span className="font-kufi text-xs sm:text-sm font-bold text-purple-300">
                 02. حل Fast-Code الذكي
@@ -227,16 +191,10 @@ export default function MissionVisionSection({
               </span>
               ، وبجودة احترافية لا تقبل المساومة.
             </p>
-          </motion.article>
+          </article>
 
           {/* الفقرة 3 (اليسار): القيمة */}
-          <motion.article
-            initial={{ opacity: 0, y: 22 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.55, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[#101018]/85 p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(34,211,238,0.18)] transition-colors hover:border-cyan-400/40 overflow-hidden break-words [word-wrap:break-word]"
-          >
+          <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[#101018]/85 p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(34,211,238,0.18)] transition-colors hover:border-cyan-400/40 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
               <span className="font-kufi text-xs sm:text-sm font-bold text-cyan-300">
                 03. القيمة المستدامة
@@ -263,17 +221,11 @@ export default function MissionVisionSection({
               <Clock className="size-3 shrink-0 text-cyan-400" />
               <span>جاهز لاستقبال طلبات عملائك طوال اليوم</span>
             </div>
-          </motion.article>
+          </article>
         </div>
 
         {/* 3. زر الإجراء الرئيسي (CTA) */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
-          className="flex flex-col items-center justify-center pt-2 sm:pt-4"
-        >
+        <div className="flex flex-col items-center justify-center pt-2 sm:pt-4">
           <button
             onClick={onContactClick}
             className="group relative inline-flex h-11 sm:h-12 min-w-[200px] sm:min-w-[220px] cursor-pointer items-center justify-center gap-3 overflow-hidden whitespace-nowrap rounded-xl bg-gradient-to-l from-purple-600 via-blue-600 to-cyan-500 px-7 sm:px-8 font-kufi text-xs sm:text-sm font-bold text-white shadow-xl shadow-purple-900/35 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
@@ -281,7 +233,7 @@ export default function MissionVisionSection({
             <span className="relative z-10">اطلب مشروعك الآن</span>
             <ArrowLeft className="relative z-10 size-4 transition-transform duration-200 group-hover:-translate-x-1" />
           </button>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

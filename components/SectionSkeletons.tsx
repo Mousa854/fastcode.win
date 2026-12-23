@@ -82,12 +82,12 @@ export function HeroSkeleton() {
   );
 }
 
-export function MissionVisionSkeleton({ sectionId }: { sectionId?: string }) {
+export function MissionVisionSkeleton({ sectionId = 'mission' }: { sectionId?: string }) {
   return (
     <section
       id={sectionId}
       aria-hidden="true"
-      className="relative isolate overflow-hidden border-t border-white/[0.08] bg-[#000000] px-4 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-20 lg:px-10 lg:pt-32 lg:pb-24"
+      className="relative isolate overflow-hidden border-t border-white/[0.08] bg-[#000000] px-4 pt-7 pb-10 sm:px-8 sm:pt-10 sm:pb-16 lg:px-10 lg:pt-12 lg:pb-20 scroll-mt-[68px] sm:scroll-mt-[84px]"
     >
       <div className="relative z-10 mx-auto max-w-4xl lg:max-w-5xl space-y-5 sm:space-y-8 lg:space-y-9">
         {/* Header skeleton */}
@@ -213,13 +213,13 @@ export function PortfolioCardSkeleton({ index }: { index?: number }) {
   );
 }
 
-export function PortfolioSectionSkeleton({ sectionId }: { sectionId?: string }) {
+export function PortfolioSectionSkeleton({ sectionId = 'showcase' }: { sectionId?: string }) {
   return (
     <section
       id={sectionId}
       dir="rtl"
       aria-hidden="true"
-      className="relative w-full overflow-x-hidden border-t border-white/[0.08] bg-[#07070B] px-4 pt-20 pb-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28"
+      className="relative w-full overflow-x-hidden border-t border-white/[0.08] bg-[#07070B] px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8 lg:pt-16 lg:pb-20 scroll-mt-[68px] sm:scroll-mt-[84px]"
     >
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto mb-8 flex max-w-3xl flex-col items-center space-y-3 text-center sm:mb-12 sm:space-y-4">
@@ -249,12 +249,12 @@ export function PortfolioSectionSkeleton({ sectionId }: { sectionId?: string }) 
   );
 }
 
-export function ContactSectionSkeleton({ sectionId }: { sectionId?: string }) {
+export function ContactSectionSkeleton({ sectionId = 'contact' }: { sectionId?: string }) {
   return (
     <section
       id={sectionId}
       aria-hidden="true"
-      className="relative isolate overflow-hidden bg-[#0A0A0A] px-4 pt-24 pb-16 sm:px-6 sm:py-20 lg:px-8 lg:py-28"
+      className="relative isolate overflow-hidden bg-[#0A0A0A] px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8 lg:pt-16 lg:pb-20 scroll-mt-[68px] sm:scroll-mt-[84px]"
     >
       <div className="mx-auto max-w-4xl space-y-10 sm:space-y-12">
         <div className="flex flex-col items-center space-y-4 text-center">
