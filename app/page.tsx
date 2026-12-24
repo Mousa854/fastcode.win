@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import HomePageClient from '@/components/HomePageClient';
-import SyriaCoverageFaqSection from '@/components/SyriaCoverageFaqSection';
 
 const PAGE_URL = 'https://fastcode.win';
 const PAGE_TITLE = 'Fast-Code | تصميم وبرمجة المواقع السريعة والتطبيقات الذكية';
@@ -40,5 +39,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <HomePageClient seoSection={<SyriaCoverageFaqSection />} />;
+  return <HomePageClient />;
 }

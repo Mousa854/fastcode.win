@@ -43,11 +43,7 @@ const SecretAdminModal = dynamic(() => import('@/components/SecretAdminModal'), 
   loading: () => <AdminModalSkeleton />,
 });
 
-interface HomePageClientProps {
-  seoSection?: React.ReactNode;
-}
-
-export default function HomePage({ seoSection }: HomePageClientProps = {}) {
+export default function HomePage() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [hasOpenedAdmin, setHasOpenedAdmin] = useState(false);
 
@@ -193,9 +189,6 @@ export default function HomePage({ seoSection }: HomePageClientProps = {}) {
             <PortfolioSectionSkeleton sectionId="showcase" />
           )}
         </div>
-
-        {/* 3.5 SSR SEO Section: Services, Syria Coverage & FAQ */}
-        {seoSection}
 
         {/* 4. Fourth Page / Priority 4: Minimal High-Converting Contact Section */}
         <div ref={contactContainerRef} data-lazy-section="contact">
