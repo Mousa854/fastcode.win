@@ -40,13 +40,6 @@
       border-radius: 4px;
       background-color: rgba(15, 41, 66, 0.16);
     }
-    html:not(.fonts-ready) body {
-      opacity: 0;
-    }
-    html.fonts-ready body {
-      opacity: 1;
-      transition: opacity 0.16s ease-out;
-    }
     @keyframes fcShimmerWave {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
@@ -99,7 +92,8 @@
         document.documentElement.classList.add('fonts-ready');
         try {
           if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'DEMO_READY' }, window.location.origin);
+            var targetOrigin = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : '*';
+            window.parent.postMessage({ type: 'DEMO_READY' }, targetOrigin);
           }
         } catch(e) {}
       }
@@ -125,7 +119,7 @@
       function waitTailwindReady() {
         return new Promise(function(resolve) {
           function tick() {
-            if (isTailwindCompiled() || Date.now() - startedAt > 7200) {
+            if (isTailwindCompiled() || Date.now() - startedAt > 1800) {
               resolve();
             } else {
               requestAnimationFrame(tick);
@@ -134,12 +128,24 @@
           tick();
         });
       }
+      function withTimeout(promise, ms) {
+        return new Promise(function(resolve) {
+          var timer = setTimeout(resolve, ms);
+          Promise.resolve(promise).then(function() {
+            clearTimeout(timer);
+            resolve();
+          }).catch(function() {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+      }
       function waitAllAndPaint() {
         var promises = [waitTailwindReady()];
         if (document.fonts) {
-          promises.push(document.fonts.ready);
+          promises.push(withTimeout(document.fonts.ready, 1500));
           try {
-            promises.push(document.fonts.load('24px "Material Symbols Outlined"'));
+            promises.push(withTimeout(document.fonts.load('24px "Material Symbols Outlined"'), 1500));
           } catch(e) {}
         }
         Promise.all(promises)
@@ -152,12 +158,12 @@
             });
           });
       }
-      if (document.readyState === 'complete') {
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
         waitAllAndPaint();
       } else {
-        window.addEventListener('load', waitAllAndPaint, { once: true });
+        document.addEventListener('DOMContentLoaded', waitAllAndPaint, { once: true });
       }
-      setTimeout(function() { notifyReady(true); }, 7800);
+      setTimeout(function() { notifyReady(true); }, 2200);
     })();
   </script>
 </head><body class="bg-surface font-body-md text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container"><header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(15,41,66,0.06)]"><div class="bg-primary text-on-primary py-space-xs text-body-sm font-body-sm"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-margin flex items-center justify-between flex-wrap gap-space-sm"><div class="flex items-center gap-space-lg"><span class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px] text-secondary-fixed">call</span><span class="tracking-wide" dir="ltr">+963 11 234 5678</span></span><span class="hidden md:flex items-center gap-space-xs text-on-primary-container"><span class="material-symbols-outlined text-[16px] text-secondary-fixed">schedule</span><span>الأحد - الخميس: 7:30 ص - 3:00 م</span></span></div><div class="flex items-center gap-space-md"><span class="hidden sm:inline text-on-primary-container text-label-md font-label-md">مجمع تعليمي ريادي مرخّص</span><div class="flex items-center gap-space-xs"><a aria-label="School Portal" class="w-6 h-6 rounded-full bg-primary-container hover:bg-secondary hover:text-on-secondary flex items-center justify-center transition-colors" href="#"><span class="material-symbols-outlined text-[14px]">school</span></a><a aria-label="Email" class="w-6 h-6 rounded-full bg-primary-container hover:bg-secondary hover:text-on-secondary flex items-center justify-center transition-colors" href="#"><span class="material-symbols-outlined text-[14px]">mail</span></a><a aria-label="Location" class="w-6 h-6 rounded-full bg-primary-container hover:bg-secondary hover:text-on-secondary flex items-center justify-center transition-colors" href="#"><span class="material-symbols-outlined text-[14px]">pin_drop</span></a></div></div></div></div><div class="h-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-2 sm:gap-space-md min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary flex items-center justify-center text-secondary-fixed shadow-[0_4px_16px_-2px_rgba(15,41,66,0.12)] shrink-0"><span class="material-symbols-outlined text-[28px]">menu_book</span></div><div class="flex flex-col text-right"><span class="font-headline-md text-base sm:text-headline-md font-bold tracking-tight text-primary leading-none mb-1 truncate">مدرسة جيل الأمل</span><span class="font-label-md text-label-md text-secondary tracking-normal">نحو مستقبل واعد ومبدع</span></div></div><nav class="hidden xl:flex items-center gap-space-xs font-label-lg text-label-lg" data-active-classes="bg-surface-container-high text-primary font-bold rounded-lg shadow-sm"><a aria-current="page" class="px-space-md py-space-sm transition-colors bg-surface-container-high text-primary font-bold rounded-lg shadow-sm" data-path="home" href="#">الرئيسية</a><a class="px-space-md py-space-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors" data-path="about" href="#">عن المدرسة</a><a class="px-space-md py-space-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors" data-path="academic-stages" href="#">المراحل الدراسية</a><a class="px-space-md py-space-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors" data-path="facilities" href="#">المرافق والأنشطة</a><a class="px-space-md py-space-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors" data-path="honor-roll" href="#">لوحة الشرف</a><a class="px-space-md py-space-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors" data-path="contact" href="#">تواصل معنا</a></nav><div class="flex items-center gap-1.5 sm:gap-space-md shrink-0"><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low text-label-md font-label-md transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">language</span><span>EN</span></button><a class="relative inline-flex items-center justify-center px-3 sm:px-space-lg py-2 sm:py-space-sm rounded-lg bg-secondary whitespace-nowrap text-xs sm:text-label-lg text-on-secondary font-label-lg text-label-lg hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed transition-all shadow-[0_4px_16px_-2px_rgba(0,106,97,0.35)]" data-path="register" href="#"><span class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-fixed opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-secondary"></span></span><span>سجّل الآن</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-28 sm:pt-[112px] bg-surface"><div class="flex flex-col w-full">

@@ -43,13 +43,6 @@
       border-radius: 4px;
       background-color: rgba(131, 84, 0, 0.16);
     }
-    html:not(.fonts-ready) body {
-      opacity: 0;
-    }
-    html.fonts-ready body {
-      opacity: 1;
-      transition: opacity 0.16s ease-out;
-    }
     @keyframes fcShimmerWave {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
@@ -93,7 +86,8 @@
         document.documentElement.classList.add('fonts-ready');
         try {
           if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'DEMO_READY' }, window.location.origin);
+            var targetOrigin = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : '*';
+            window.parent.postMessage({ type: 'DEMO_READY' }, targetOrigin);
           }
         } catch(e) {}
       }
@@ -119,7 +113,7 @@
       function waitTailwindReady() {
         return new Promise(function(resolve) {
           function tick() {
-            if (isTailwindCompiled() || Date.now() - startedAt > 7200) {
+            if (isTailwindCompiled() || Date.now() - startedAt > 1800) {
               resolve();
             } else {
               requestAnimationFrame(tick);
@@ -128,12 +122,24 @@
           tick();
         });
       }
+      function withTimeout(promise, ms) {
+        return new Promise(function(resolve) {
+          var timer = setTimeout(resolve, ms);
+          Promise.resolve(promise).then(function() {
+            clearTimeout(timer);
+            resolve();
+          }).catch(function() {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+      }
       function waitAllAndPaint() {
         var promises = [waitTailwindReady()];
         if (document.fonts) {
-          promises.push(document.fonts.ready);
+          promises.push(withTimeout(document.fonts.ready, 1500));
           try {
-            promises.push(document.fonts.load('24px "Material Symbols Outlined"'));
+            promises.push(withTimeout(document.fonts.load('24px "Material Symbols Outlined"'), 1500));
           } catch(e) {}
         }
         Promise.all(promises)
@@ -146,12 +152,12 @@
             });
           });
       }
-      if (document.readyState === 'complete') {
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
         waitAllAndPaint();
       } else {
-        window.addEventListener('load', waitAllAndPaint, { once: true });
+        document.addEventListener('DOMContentLoaded', waitAllAndPaint, { once: true });
       }
-      setTimeout(function() { notifyReady(true); }, 7800);
+      setTimeout(function() { notifyReady(true); }, 2200);
     })();
   </script>
 </head><body class="bg-surface text-on-surface flex flex-col min-h-screen selection:bg-secondary-container selection:text-on-secondary-fixed"><header class="fixed top-0 inset-x-0 z-50 bg-primary-container text-on-primary shadow-[0_4px_20px_-2px_rgba(15,23,42,0.12)] pt-safe"><div class="h-16 px-margin-mobile flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0 flex-1"><div class="w-10 h-10 shrink-0 rounded-full bg-primary flex items-center justify-center text-secondary-container shadow-[0_2px_8px_rgba(255,189,99,0.15)]"><span class="material-symbols-outlined text-[22px]">local_florist</span></div><div class="flex flex-col text-right min-w-0"><h1 class="font-headline-sm text-base sm:text-headline-sm text-surface-bright tracking-tight leading-none truncate">فندق قصر الياسمين</h1><span class="font-label-sm text-label-sm text-secondary-container tracking-wider mt-1">دمشق القديمة • فخامة خالدة</span></div></div><div class="flex items-center gap-space-xs"><a class="min-w-[44px] min-h-[44px] flex items-center justify-center text-secondary-fixed hover:text-surface-bright transition-colors rounded-full hover:bg-surface-container-highest/10" href="tel:011334455" title="الاتصال المباشر 011-334455"><span class="material-symbols-outlined text-[20px]">call</span></a><a class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-tertiary-container hover:text-tertiary-fixed transition-colors rounded-full hover:bg-surface-container-highest/10" href="https://wa.me/96311334455" title="مكتب الاستقبال واتساب"><span class="material-symbols-outlined text-[20px]">chat</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full text-on-surface">

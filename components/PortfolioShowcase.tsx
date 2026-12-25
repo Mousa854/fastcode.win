@@ -651,6 +651,22 @@ export default function PortfolioShowcase({
     setActiveDemo(model);
   };
 
+  const revealIframe = useCallback(() => {
+    if (postLoadFallbackRef.current) {
+      window.clearTimeout(postLoadFallbackRef.current);
+      postLoadFallbackRef.current = null;
+    }
+    try {
+      const rootEl = iframeRef.current?.contentDocument?.documentElement;
+      if (rootEl && !rootEl.classList.contains('fonts-ready')) {
+        rootEl.classList.add('fonts-ready');
+      }
+    } catch {
+      // ignore cross-origin access errors
+    }
+    setIsIframeLoading(false);
+  }, []);
+
   const closeLiveDemo = useCallback(() => {
     if (postLoadFallbackRef.current) {
       window.clearTimeout(postLoadFallbackRef.current);
@@ -664,29 +680,25 @@ export default function PortfolioShowcase({
   const handleIframeLoad = useCallback(() => {
     try {
       const rootEl = iframeRef.current?.contentDocument?.documentElement;
-      const isFullyStyled =
-        rootEl?.classList.contains('fonts-ready') &&
+      const isReady =
+        rootEl?.classList.contains('fonts-ready') ||
         rootEl?.dataset?.tailwindReady === '1';
-      if (isFullyStyled) {
-        if (postLoadFallbackRef.current) {
-          window.clearTimeout(postLoadFallbackRef.current);
-          postLoadFallbackRef.current = null;
-        }
-        setIsIframeLoading(false);
+      if (isReady) {
+        revealIframe();
         return;
       }
     } catch {
       // ignore cross-origin access errors
     }
 
-    // ننتظر إشارة DEMO_READY بعد اكتمال تصيير Tailwind والخطوط داخل الإطار؛ المهلة هنا للحالات القصوى فقط
+    // ننتظر إشارة DEMO_READY بعد اكتمال تصيير Tailwind والخطوط داخل الإطار؛ مهلة قصيرة للموثوقية
     if (postLoadFallbackRef.current) {
       window.clearTimeout(postLoadFallbackRef.current);
     }
     postLoadFallbackRef.current = window.setTimeout(() => {
-      setIsIframeLoading(false);
-    }, 7600);
-  }, []);
+      revealIframe();
+    }, 1800);
+  }, [revealIframe]);
 
   useEffect(() => {
     if (!activeDemo) return;
@@ -694,20 +706,37 @@ export default function PortfolioShowcase({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // مهلة أمان قصوى لكشف الإطار فقط إذا تعذر تحميل الموارد الخارجية كلياً
+    // مهلة أمان قصوى لكشف الإطار حتى لو تعذر تحميل الخطوط الخارجية
     const fallbackTimer = window.setTimeout(() => {
-      setIsIframeLoading(false);
-    }, 8500);
+      revealIframe();
+    }, 3500);
+
+    const pollTimer = window.setInterval(() => {
+      try {
+        const rootEl = iframeRef.current?.contentDocument?.documentElement;
+        if (
+          rootEl &&
+          (rootEl.classList.contains('fonts-ready') ||
+            rootEl.dataset?.tailwindReady === '1')
+        ) {
+          window.clearInterval(pollTimer);
+          window.clearTimeout(fallbackTimer);
+          revealIframe();
+        }
+      } catch {
+        // ignore cross-origin access errors
+      }
+    }, 120);
 
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin) return;
+      const sameFrame =
+        e.source != null && e.source === iframeRef.current?.contentWindow;
+      const sameOrigin = e.origin === window.location.origin;
+      if (!sameFrame && !sameOrigin) return;
       if (e.data && e.data.type === 'DEMO_READY') {
-        if (postLoadFallbackRef.current) {
-          window.clearTimeout(postLoadFallbackRef.current);
-          postLoadFallbackRef.current = null;
-        }
+        window.clearInterval(pollTimer);
         window.clearTimeout(fallbackTimer);
-        setIsIframeLoading(false);
+        revealIframe();
       }
     };
 
@@ -720,6 +749,7 @@ export default function PortfolioShowcase({
     window.addEventListener('message', onMessage);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.clearInterval(pollTimer);
       window.clearTimeout(fallbackTimer);
       if (postLoadFallbackRef.current) {
         window.clearTimeout(postLoadFallbackRef.current);
@@ -729,7 +759,7 @@ export default function PortfolioShowcase({
       window.removeEventListener('message', onMessage);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeDemo, closeLiveDemo]);
+  }, [activeDemo, closeLiveDemo, revealIframe]);
 
   return (
     <section
@@ -985,7 +1015,7 @@ export default function PortfolioShowcase({
           </div>
 
           {/* حاوية الـ iframe: عرض كامل ووضع واحد على الجوالات، وتبديل (كمبيوتر/جوال) على الشاشات الكبيرة */}
-          <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#050609] p-0 lg:p-4">
+          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden bg-[#050609] p-0 lg:p-4">
             {isIframeLoading && (
               <div className="absolute inset-0 z-10 flex items-center justify-center lg:inset-4">
                 <div
@@ -1004,22 +1034,25 @@ export default function PortfolioShowcase({
               </div>
             )}
 
-            <iframe
-              ref={iframeRef}
-              key={activeDemo.id}
-              src={activeDemo.demoUrl}
-              title={activeDemo.title}
-              onLoad={handleIframeLoad}
-              className={`${
-                activeDemo.id === 'layali-alsham' ? 'bg-[#131315]' : 'bg-white'
-              } ${
-                isIframeLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'
-              } ${
-                previewDevice === 'mobile'
-                  ? 'h-full w-full rounded-none border-0 lg:max-h-[820px] lg:w-[410px] lg:rounded-[26px] lg:border-4 lg:border-zinc-800 lg:shadow-2xl'
-                  : 'h-full w-full rounded-none border-0 lg:rounded-xl lg:border lg:border-white/10'
-              }`}
-            />
+            <div className="absolute inset-0 flex items-center justify-center lg:inset-4">
+              <iframe
+                ref={iframeRef}
+                key={activeDemo.id}
+                src={activeDemo.demoUrl}
+                title={activeDemo.title}
+                onLoad={handleIframeLoad}
+                onError={revealIframe}
+                className={`${
+                  activeDemo.id === 'layali-alsham' ? 'bg-[#131315]' : 'bg-white'
+                } ${
+                  isIframeLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                } transition-opacity duration-200 ${
+                  previewDevice === 'mobile'
+                    ? 'h-full w-full rounded-none border-0 lg:max-h-[820px] lg:w-[410px] lg:rounded-[26px] lg:border-4 lg:border-zinc-800 lg:shadow-2xl'
+                    : 'h-full w-full rounded-none border-0 lg:rounded-xl lg:border lg:border-white/10'
+                }`}
+              />
+            </div>
           </div>
         </div>
       )}
