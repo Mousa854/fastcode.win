@@ -187,7 +187,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen w-full overflow-x-clip bg-[#0A0A0A] text-[#F3F4F6] selection:bg-purple-500/30 selection:text-white antialiased" suppressHydrationWarning>
+      <body className="min-h-screen w-full bg-[#0A0A0A] text-[#F3F4F6] selection:bg-purple-500/30 selection:text-white antialiased" suppressHydrationWarning>
         {children}
       </body>
     </html>

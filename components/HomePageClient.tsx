@@ -133,27 +133,49 @@ export default function HomePage() {
     setIsAdminModalOpen(true);
   };
 
-  const scrollToContact = useCallback(() => {
-    setLoadContact(true);
-    const contactEl = document.getElementById('contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      setTimeout(() => {
-        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
+  const scrollToElementOffset = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    const navOffset = window.innerWidth >= 640 ? 84 : 72;
+    const targetTop = Math.max(
+      0,
+      Math.round(el.getBoundingClientRect().top + window.scrollY - navOffset),
+    );
+    window.scrollTo({ top: targetTop, behavior: 'smooth' });
+    return true;
   }, []);
 
-  const scrollToShowcase = useCallback(() => {
+  const scrollToContact = useCallback(() => {
+    setLoadMission(true);
     setLoadShowcase(true);
-    const showcaseEl = document.getElementById('showcase');
-    if (showcaseEl) {
-      showcaseEl.scrollIntoView({ behavior: 'smooth' });
-    } else {
+    setLoadContact(true);
+    if (!scrollToElementOffset('contact')) {
       setTimeout(() => {
-        document.getElementById('showcase')?.scrollIntoView({ behavior: 'smooth' });
+        scrollToElementOffset('contact');
       }, 60);
+    }
+  }, [scrollToElementOffset]);
+
+  const scrollToShowcase = useCallback(() => {
+    setLoadMission(true);
+    setLoadShowcase(true);
+    if (!scrollToElementOffset('showcase')) {
+      setTimeout(() => {
+        scrollToElementOffset('showcase');
+      }, 60);
+    }
+  }, [scrollToElementOffset]);
+
+  const handleNavigateSection = useCallback((href: string) => {
+    if (href === '#mission') {
+      setLoadMission(true);
+    } else if (href === '#showcase') {
+      setLoadMission(true);
+      setLoadShowcase(true);
+    } else if (href === '#contact') {
+      setLoadMission(true);
+      setLoadShowcase(true);
+      setLoadContact(true);
     }
   }, []);
 
@@ -164,10 +186,11 @@ export default function HomePage() {
       {/* Top Bar Navigation */}
       <Navbar
         onContactClick={scrollToContact}
+        onNavigateSection={handleNavigateSection}
         onOpenSecretAdmin={handleOpenSecretAdmin}
       />
 
-      <main className="flex w-full flex-1 flex-col">
+      <main className="flex w-full flex-1 flex-col overflow-x-clip">
         {/* 1. First Page / Priority 1: Full-Viewport Hero Section (immediate eager render) */}
         <Hero
           onExploreClick={scrollToShowcase}

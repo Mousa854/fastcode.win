@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { ArrowLeft, Menu, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 interface NavbarProps {
   onContactClick: () => void;
+  onNavigateSection?: (href: string) => void;
   onOpenSecretAdmin?: () => void;
 }
 
@@ -19,7 +20,11 @@ const NAV_LINKS = [
 const LOGO_SRC = '/assets/fastcode-logo.webp';
 const MAX_LOGO_RETRIES = 2;
 
-export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProps) {
+export default function Navbar({
+  onContactClick,
+  onNavigateSection,
+  onOpenSecretAdmin,
+}: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
@@ -28,6 +33,7 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
   const logoClicksRef = useRef<number[]>([]);
   const logoImgRef = useRef<HTMLImageElement | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const logoSrc = logoRetry > 0 ? `${LOGO_SRC}?retry=${logoRetry}` : LOGO_SRC;
 
@@ -185,6 +191,7 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
       window.removeEventListener('wheel', unlockNav);
@@ -193,52 +200,86 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
     };
   }, []);
 
-  const handleNavClick = (href: string, e?: React.MouseEvent) => {
-    setMobileMenuOpen(false);
-    if (href.startsWith('#')) {
-      const targetId = href.slice(1);
-      if (targetId === 'top') {
-        e?.preventDefault();
-        navLockRef.current = { href: '#top', targetY: 0, until: Date.now() + 900 };
-        setActiveHref('#top');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (typeof window !== 'undefined') {
-          window.history.pushState(null, '', href);
-        }
-        return;
-      }
-      const targetEl = document.getElementById(targetId);
-      if (targetEl) {
-        e?.preventDefault();
-        const scrolledNavHeight = window.innerWidth >= 640 ? 84 : 68;
-        const targetTop = Math.max(
+  const performScrollToHref = (href: string) => {
+    const targetId = href.slice(1);
+    if (targetId === 'top') {
+      navLockRef.current = { href: '#top', targetY: 0, until: Date.now() + 900 };
+      setActiveHref('#top');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const scrollToTarget = (smooth: boolean) => {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      const scrolledNavHeight = window.innerWidth >= 640 ? 84 : 72;
+      const targetTop = Math.max(
+        0,
+        Math.round(el.getBoundingClientRect().top + window.scrollY - scrolledNavHeight),
+      );
+      navLockRef.current = { href, targetY: targetTop, until: Date.now() + 900 };
+      window.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+    };
+
+    setActiveHref(href);
+    scrollToTarget(true);
+
+    // Re-align gently if a lazy-loaded section mounts after click and shifts page height
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null;
+      if (navLockRef.current?.href === href) {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const scrolledNavHeight = window.innerWidth >= 640 ? 84 : 72;
+        const updatedTop = Math.max(
           0,
-          Math.round(targetEl.getBoundingClientRect().top + window.scrollY - scrolledNavHeight),
+          Math.round(el.getBoundingClientRect().top + window.scrollY - scrolledNavHeight),
         );
-        navLockRef.current = { href, targetY: targetTop, until: Date.now() + 900 };
-        setActiveHref(href);
-        window.scrollTo({ top: targetTop, behavior: 'smooth' });
-        if (typeof window !== 'undefined') {
-          window.history.pushState(null, '', href);
+        if (Math.abs(updatedTop - navLockRef.current.targetY) > 24) {
+          navLockRef.current = { href, targetY: updatedTop, until: Date.now() + 600 };
+          window.scrollTo({ top: updatedTop, behavior: 'smooth' });
         }
       }
+    }, 320);
+  };
+
+  const handleNavClick = (
+    href: string,
+    e?: React.MouseEvent,
+    fromMobileMenu = false,
+  ) => {
+    if (!href.startsWith('#')) {
+      setMobileMenuOpen(false);
+      return;
+    }
+
+    e?.preventDefault();
+    if (scrollTimerRef.current) {
+      clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = null;
+    }
+
+    onNavigateSection?.(href);
+    setMobileMenuOpen(false);
+
+    if (fromMobileMenu) {
+      window.requestAnimationFrame(() => {
+        performScrollToHref(href);
+      });
+    } else {
+      performScrollToHref(href);
     }
   };
 
   return (
-    <header
-      className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-        isScrolled ? 'py-1.5 sm:py-2.5' : 'py-2 sm:py-3.5',
-      )}
-    >
-      <div className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
+    <header className="fixed inset-x-0 top-0 z-[65] py-2 sm:py-2.5">
+      <div className="relative mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
         <div
           className={cn(
-            'flex h-14 sm:h-16 items-center justify-between rounded-2xl px-3 transition-all duration-300 sm:px-5',
+            'flex h-14 sm:h-16 items-center justify-between rounded-2xl px-3 sm:px-5 border border-white/10 bg-[#0B0C12] shadow-lg shadow-black/50',
             isScrolled
-              ? 'border border-white/10 bg-[#0A0A0A]/90 shadow-lg shadow-black/50 backdrop-blur-xl'
-              : 'border border-white/5 bg-[#0A0A0A]/75 shadow-md shadow-black/30 backdrop-blur-lg sm:border-transparent sm:bg-transparent sm:shadow-none sm:backdrop-blur-none',
+              ? 'md:border-white/10 md:bg-[#0B0C12]/95 md:shadow-lg md:shadow-black/50'
+              : 'md:border-transparent md:bg-transparent md:shadow-none md:transition-colors md:duration-200',
           )}
         >
           {/* الشعار */}
@@ -347,49 +388,48 @@ export default function Navbar({ onContactClick, onOpenSecretAdmin }: NavbarProp
         </div>
 
         {/* قائمة الجوال */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              className="overflow-hidden md:hidden"
-            >
-              <div className="mt-2.5 rounded-2xl border border-white/10 bg-[#0A0A0A] p-3.5 shadow-2xl shadow-black/50">
-                <nav className="flex flex-col gap-1.5" aria-label="قائمة الجوال">
-                  {NAV_LINKS.map((link) => (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      onClick={(e) => handleNavClick(link.href, e)}
-                      className={cn(
-                        'flex min-h-[46px] items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors',
-                        activeHref === link.href
-                          ? 'bg-white/[0.06] text-white'
-                          : 'text-zinc-200 hover:bg-white/[0.04] hover:text-white',
-                      )}
-                    >
-                      {link.label}
-                      <ArrowLeft className="size-4 opacity-50" />
-                    </a>
-                  ))}
-                </nav>
+        {mobileMenuOpen && (
+          <div className="absolute inset-x-3 top-full z-[68] pt-2 sm:inset-x-6 md:hidden">
+            <div className="rounded-2xl border border-white/15 bg-[#0B0C12] p-3.5 shadow-2xl shadow-black/80">
+              <nav className="flex flex-col gap-1.5" aria-label="قائمة الجوال">
+                {NAV_LINKS.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={(e) => handleNavClick(link.href, e, true)}
+                    className={cn(
+                      'flex min-h-[46px] cursor-pointer touch-manipulation select-none items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors',
+                      activeHref === link.href
+                        ? 'bg-white/[0.06] text-white'
+                        : 'text-zinc-200 hover:bg-white/[0.04] hover:text-white',
+                    )}
+                  >
+                    {link.label}
+                    <ArrowLeft className="size-4 opacity-50" />
+                  </a>
+                ))}
+              </nav>
 
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
+              <button
+                type="button"
+                onClick={() => {
+                  if (scrollTimerRef.current) {
+                    clearTimeout(scrollTimerRef.current);
+                    scrollTimerRef.current = null;
+                  }
+                  setMobileMenuOpen(false);
+                  window.requestAnimationFrame(() => {
                     onContactClick();
-                  }}
-                  className="mt-3 flex h-12 min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-purple-600 to-cyan-500 font-kufi text-xs font-bold text-white"
-                >
-                  ابدأ مشروعك الآن
-                  <ArrowLeft className="size-4" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  });
+                }}
+                className="mt-3 flex h-12 min-h-[46px] w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-purple-600 to-cyan-500 font-kufi text-xs font-bold text-white"
+              >
+                ابدأ مشروعك الآن
+                <ArrowLeft className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
