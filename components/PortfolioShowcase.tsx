@@ -594,12 +594,16 @@ export default function PortfolioShowcase({
 }: PortfolioShowcaseProps = {}) {
   const [selectedCategory, setSelectedCategory] = useState<PortfolioCategory>('الكل');
   const [activeDemo, setActiveDemo] = useState<PortfolioModel | null>(null);
+  const [demoHtml, setDemoHtml] = useState<string | null>(null);
+  const [demoError, setDemoError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [isIframeLoading, setIsIframeLoading] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('mobile');
   const [internalLoading, setInternalLoading] = useState(false);
   const isLoading = propIsLoading !== undefined ? propIsLoading : internalLoading;
   const categoryBarRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const demoHtmlCacheRef = useRef<Record<string, string>>({});
   const postLoadFallbackRef = useRef<number | null>(null);
   const categoryTimerRef = useRef<number | null>(null);
 
@@ -646,6 +650,9 @@ export default function PortfolioShowcase({
       window.clearTimeout(postLoadFallbackRef.current);
       postLoadFallbackRef.current = null;
     }
+    const cachedHtml = demoHtmlCacheRef.current[model.id] ?? null;
+    setDemoError(false);
+    setDemoHtml(cachedHtml);
     setIsIframeLoading(true);
     setPreviewDevice(model.defaultDevice);
     setActiveDemo(model);
@@ -674,6 +681,8 @@ export default function PortfolioShowcase({
     }
     // تفريغ الـ iframe فوراً من الـ DOM لتوفير الذاكرة والإنترنت
     setActiveDemo(null);
+    setDemoHtml(null);
+    setDemoError(false);
     setIsIframeLoading(false);
   }, []);
 
@@ -691,14 +700,59 @@ export default function PortfolioShowcase({
       // ignore cross-origin access errors
     }
 
-    // ننتظر إشارة DEMO_READY بعد اكتمال تصيير Tailwind والخطوط داخل الإطار؛ مهلة قصيرة للموثوقية
+    // ننتظر إشارة DEMO_READY بعد اكتمال تصيير التنسيقات والخطوط داخل الإطار؛ مهلة قصيرة للموثوقية
     if (postLoadFallbackRef.current) {
       window.clearTimeout(postLoadFallbackRef.current);
     }
     postLoadFallbackRef.current = window.setTimeout(() => {
       revealIframe();
-    }, 1800);
+    }, 1500);
   }, [revealIframe]);
+
+  // جلب محتوى المعاينة محلياً وتمريره عبر srcDoc لتجاوز حظر frame-ancestors على الاستضافة
+  useEffect(() => {
+    if (!activeDemo) return;
+
+    const cached = demoHtmlCacheRef.current[activeDemo.id];
+    if (cached) {
+      setDemoError(false);
+      setDemoHtml(cached);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    fetch(activeDemo.demoUrl, {
+      signal: controller.signal,
+      credentials: 'same-origin',
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Failed to fetch demo: ${res.status}`);
+        }
+        return res.text();
+      })
+      .then((html) => {
+        if (cancelled) return;
+        if (!html || !html.includes('<html')) {
+          throw new Error('Invalid demo HTML response');
+        }
+        demoHtmlCacheRef.current[activeDemo.id] = html;
+        setDemoError(false);
+        setDemoHtml(html);
+      })
+      .catch((err) => {
+        if (cancelled || (err && err.name === 'AbortError')) return;
+        setDemoError(true);
+        setIsIframeLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [activeDemo, retryCount]);
 
   useEffect(() => {
     if (!activeDemo) return;
@@ -706,10 +760,26 @@ export default function PortfolioShowcase({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeLiveDemo();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeDemo, closeLiveDemo]);
+
+  useEffect(() => {
+    if (!activeDemo || !demoHtml) return;
+
     // مهلة أمان قصوى لكشف الإطار حتى لو تعذر تحميل الخطوط الخارجية
     const fallbackTimer = window.setTimeout(() => {
       revealIframe();
-    }, 3500);
+    }, 3000);
 
     const pollTimer = window.setInterval(() => {
       try {
@@ -726,7 +796,7 @@ export default function PortfolioShowcase({
       } catch {
         // ignore cross-origin access errors
       }
-    }, 120);
+    }, 100);
 
     const onMessage = (e: MessageEvent) => {
       const sameFrame =
@@ -740,14 +810,7 @@ export default function PortfolioShowcase({
       }
     };
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeLiveDemo();
-      }
-    };
-
     window.addEventListener('message', onMessage);
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearInterval(pollTimer);
       window.clearTimeout(fallbackTimer);
@@ -755,11 +818,9 @@ export default function PortfolioShowcase({
         window.clearTimeout(postLoadFallbackRef.current);
         postLoadFallbackRef.current = null;
       }
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('message', onMessage);
-      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeDemo, closeLiveDemo, revealIframe]);
+  }, [activeDemo, demoHtml, revealIframe]);
 
   return (
     <section
@@ -1035,23 +1096,58 @@ export default function PortfolioShowcase({
             )}
 
             <div className="absolute inset-0 flex items-center justify-center lg:inset-4">
-              <iframe
-                ref={iframeRef}
-                key={activeDemo.id}
-                src={activeDemo.demoUrl}
-                title={activeDemo.title}
-                onLoad={handleIframeLoad}
-                onError={revealIframe}
-                className={`${
-                  activeDemo.id === 'layali-alsham' ? 'bg-[#131315]' : 'bg-white'
-                } ${
-                  isIframeLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                } transition-opacity duration-200 ${
-                  previewDevice === 'mobile'
-                    ? 'h-full w-full rounded-none border-0 lg:max-h-[820px] lg:w-[410px] lg:rounded-[26px] lg:border-4 lg:border-zinc-800 lg:shadow-2xl'
-                    : 'h-full w-full rounded-none border-0 lg:rounded-xl lg:border lg:border-white/10'
-                }`}
-              />
+              {demoError ? (
+                <div
+                  dir="rtl"
+                  className="mx-4 flex max-w-md flex-col items-center gap-4 rounded-2xl border border-white/10 bg-[#0D0F17] p-6 text-center text-white shadow-2xl"
+                >
+                  <p className="text-base font-extrabold text-white">
+                    تعذر تحميل المعاينة داخل الإطار
+                  </p>
+                  <p className="text-sm text-zinc-300">
+                    يمكنك إعادة المحاولة أو فتح النموذج مباشرة في نافذة مستقلة.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDemoError(false);
+                        setIsIframeLoading(true);
+                        setRetryCount((c) => c + 1);
+                      }}
+                      className="min-h-[44px] cursor-pointer rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-cyan-400"
+                    >
+                      إعادة المحاولة
+                    </button>
+                    <a
+                      href={activeDemo.demoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/[0.06] px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+                    >
+                      فتح في نافذة مستقلة
+                    </a>
+                  </div>
+                </div>
+              ) : demoHtml ? (
+                <iframe
+                  ref={iframeRef}
+                  key={activeDemo.id}
+                  srcDoc={demoHtml}
+                  title={activeDemo.title}
+                  onLoad={handleIframeLoad}
+                  onError={revealIframe}
+                  className={`${
+                    activeDemo.id === 'layali-alsham' ? 'bg-[#131315]' : 'bg-white'
+                  } ${
+                    isIframeLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                  } transition-opacity duration-200 ${
+                    previewDevice === 'mobile'
+                      ? 'h-full w-full rounded-none border-0 lg:max-h-[820px] lg:w-[410px] lg:rounded-[26px] lg:border-4 lg:border-zinc-800 lg:shadow-2xl'
+                      : 'h-full w-full rounded-none border-0 lg:rounded-xl lg:border lg:border-white/10'
+                  }`}
+                />
+              ) : null}
             </div>
           </div>
         </div>
