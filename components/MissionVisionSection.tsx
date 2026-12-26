@@ -11,7 +11,6 @@ import {
   Rocket,
   TrendingUp,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { DotPattern } from '@/components/magic/dot-pattern';
 import { MissionVisionSkeleton } from '@/components/SectionSkeletons';
 
@@ -51,7 +50,7 @@ export default function MissionVisionSection({
           </p>
           <h2 className="text-balance font-kufi text-xl font-extrabold leading-[1.35] text-white sm:text-3xl sm:leading-[1.3] lg:text-[2.35rem]">
             رسالتنا: جسر عبور نحو
-            <span className="block mt-0.5 sm:mt-1.5 bg-gradient-to-r from-cyan-300 via-purple-300 to-pink-400 bg-clip-text text-transparent drop-shadow-[0_0_16px_rgba(0,240,255,0.16)]">
+            <span className="block mt-0.5 sm:mt-1.5 bg-gradient-to-r from-cyan-300 via-purple-300 to-pink-400 bg-clip-text text-transparent">
               سورية رقمية متقدمة
             </span>
           </h2>
@@ -61,22 +60,18 @@ export default function MissionVisionSection({
         <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-3 md:gap-7 lg:gap-8">
           {/* كارت 1 (أولاً منطقياً): هدفنا +1,000 مشروع منشور حقيقي */}
           <div className="relative h-full overflow-hidden">
-            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[rgba(16,16,24,0.92)] shadow-[0_0_20px_-6px_rgba(34,211,238,0.12)]">
-              <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
-                <motion.div
-                  whileHover={{ scale: 1.08, rotate: -4 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                  className="flex size-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shrink-0"
-                >
+            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[#101018] shadow-[0_0_20px_-6px_rgba(34,211,238,0.12)]">
+              <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
+                <div className="flex size-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shrink-0 transition-transform duration-200 hover:scale-110 hover:-rotate-3">
                   <Rocket className="size-4.5 sm:size-5" />
-                </motion.div>
+                </div>
 
                 <div className="flex flex-1 min-w-0 flex-col items-start md:items-center gap-0.5 md:gap-1.5">
                   <div className="flex flex-wrap items-baseline gap-2 md:flex-col md:items-center md:gap-1">
-                    <span className="font-kufi text-lg sm:text-xl md:text-3xl lg:text-4xl font-black text-cyan-300 drop-shadow-[0_0_16px_rgba(34,211,238,0.45)]" dir="ltr">
+                    <span className="font-kufi text-lg sm:text-xl md:text-3xl lg:text-4xl font-black text-cyan-300" dir="ltr">
                       +1,000
                     </span>
-                    <h3 className="font-kufi text-xs sm:text-sm lg:text-base font-extrabold text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                    <h3 className="font-kufi text-xs sm:text-sm lg:text-base font-extrabold text-[#FFFFFF]">
                       مشروع منشور حقيقي
                     </h3>
                   </div>
@@ -90,22 +85,18 @@ export default function MissionVisionSection({
 
           {/* كارت 2 (ثانياً منطقياً): رسالتنا سورية جديدة متقدمة */}
           <div className="relative h-full overflow-hidden">
-            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-purple-500/25 bg-[rgba(18,16,28,0.92)] shadow-[0_0_20px_-6px_rgba(168,85,247,0.14)]">
-              <div className="relative flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
-                <motion.div
-                  whileHover={{ scale: 1.08, rotate: 6 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                  className="flex size-10 items-center justify-center rounded-xl border border-purple-400/30 bg-purple-500/15 text-purple-300 shrink-0"
-                >
+            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-purple-500/25 bg-[#12101C] shadow-[0_0_20px_-6px_rgba(168,85,247,0.14)]">
+              <div className="relative flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
+                <div className="flex size-10 items-center justify-center rounded-xl border border-purple-400/30 bg-purple-500/15 text-purple-300 shrink-0 transition-transform duration-200 hover:scale-110 hover:rotate-6">
                   <Globe className="size-4.5 sm:size-5" />
-                </motion.div>
+                </div>
 
                 <div className="flex flex-1 min-w-0 flex-col items-start md:items-center gap-0.5 md:gap-1.5">
                   <div className="flex flex-wrap items-baseline gap-2 md:flex-col md:items-center md:gap-1">
                     <span className="font-kufi text-[10px] sm:text-[11px] font-bold text-purple-300">
                       رسالتنا
                     </span>
-                    <h3 className="font-kufi text-sm sm:text-base lg:text-xl font-extrabold text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                    <h3 className="font-kufi text-sm sm:text-base lg:text-xl font-extrabold text-[#FFFFFF]">
                       سورية جديدة متقدمة
                     </h3>
                   </div>
@@ -119,22 +110,18 @@ export default function MissionVisionSection({
 
           {/* كارت 3 (ثالثاً منطقياً): أسعارنا الأرخص بالسوق */}
           <div className="relative h-full overflow-hidden">
-            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-emerald-500/20 bg-[rgba(16,16,24,0.92)] shadow-[0_0_20px_-6px_rgba(16,185,129,0.12)]">
-              <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right backdrop-blur-xl md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
-                <motion.div
-                  whileHover={{ scale: 1.08, rotate: -4 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                  className="flex size-10 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 shrink-0"
-                >
+            <div className="mission-card h-full overflow-hidden rounded-xl sm:rounded-2xl border border-emerald-500/20 bg-[#101018] shadow-[0_0_20px_-6px_rgba(16,185,129,0.12)]">
+              <div className="flex h-full flex-row items-center justify-start gap-3.5 px-3.5 py-3 text-right md:flex-col md:justify-center md:gap-2.5 md:p-5 md:text-center overflow-hidden break-words [word-wrap:break-word]">
+                <div className="flex size-10 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 shrink-0 transition-transform duration-200 hover:scale-110 hover:-rotate-3">
                   <BadgeDollarSign className="size-4.5 sm:size-5" />
-                </motion.div>
+                </div>
 
                 <div className="flex flex-1 min-w-0 flex-col items-start md:items-center gap-0.5 md:gap-1.5">
                   <div className="flex flex-wrap items-baseline gap-2 md:flex-col md:items-center md:gap-1">
                     <span className="font-kufi text-[10px] sm:text-[11px] font-bold text-emerald-300">
                       أسعارنا
                     </span>
-                    <h3 className="font-kufi text-sm sm:text-base lg:text-xl font-extrabold text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                    <h3 className="font-kufi text-sm sm:text-base lg:text-xl font-extrabold text-[#FFFFFF]">
                       الأقل تكلفة في السوق
                     </h3>
                   </div>
@@ -150,7 +137,7 @@ export default function MissionVisionSection({
         {/* 2. قسم الصياغة التسويقية (The Gap & Solution - Bottom Row - مدمج للجوال ومريح للديسكتوب) */}
         <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-3 lg:gap-8">
           {/* الفقرة 1 (اليمين): المشكلة */}
-          <article className="mission-article-card relative flex h-full flex-col gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-pink-500/20 bg-[#101018]/85 p-3.5 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(236,72,153,0.18)] transition-colors hover:border-pink-400/40 overflow-hidden break-words [word-wrap:break-word]">
+          <article className="mission-article-card relative flex h-full flex-col gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-pink-500/20 bg-[#101018] p-3.5 sm:p-5 lg:p-5.5 shadow-[0_0_24px_-6px_rgba(236,72,153,0.18)] transition-colors hover:border-pink-400/40 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
               <h3 className="font-kufi text-xs sm:text-sm font-bold text-[#FFFFFF]">
                 01. التحدي السابق
@@ -159,7 +146,7 @@ export default function MissionVisionSection({
                 <Layers className="size-3.5 sm:size-4" />
               </div>
             </div>
-            <p className="font-cairo text-xs sm:text-[13px] lg:text-sm leading-relaxed sm:leading-[1.7] font-medium text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [word-wrap:break-word]">
+            <p className="font-cairo text-xs sm:text-[13px] lg:text-sm leading-relaxed sm:leading-[1.7] font-medium text-[#FFFFFF] break-words [word-wrap:break-word]">
               في سورية، كانت المواقع الإلكترونية حكراً على الشركات الكبرى بسبب
               التكلفة العالية والوقت الطويل، ما حرم المشاريع الصغيرة والمتوسطة من
               هذه الميزة التنافسية.
@@ -167,19 +154,16 @@ export default function MissionVisionSection({
           </article>
 
           {/* الفقرة 2 (الوسط): الحل */}
-          <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-gradient-to-b from-purple-500/[0.1] to-blue-500/[0.04] p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_28px_-6px_rgba(168,85,247,0.25)] transition-colors hover:border-purple-400/50 overflow-hidden break-words [word-wrap:break-word]">
+          <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-gradient-to-b from-[#1A132B] to-[#0F1220] p-4 sm:p-5 lg:p-5.5 shadow-[0_0_28px_-6px_rgba(168,85,247,0.25)] transition-colors hover:border-purple-400/50 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
               <h3 className="font-kufi text-xs sm:text-sm font-bold text-purple-300">
                 02. حل Fast-Code الذكي
               </h3>
-              <motion.div
-                whileHover={{ rotate: 12 }}
-                className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-purple-400/30 bg-purple-500/15 text-purple-300 shrink-0"
-              >
+              <div className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-purple-400/30 bg-purple-500/15 text-purple-300 shrink-0 transition-transform duration-200 hover:rotate-12">
                 <Cpu className="size-3.5 sm:size-4" />
-              </motion.div>
+              </div>
             </div>
-            <p className="font-cairo text-xs sm:text-[13px] lg:text-sm leading-relaxed sm:leading-[1.7] font-medium text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [word-wrap:break-word]">
+            <p className="font-cairo text-xs sm:text-[13px] lg:text-sm leading-relaxed sm:leading-[1.7] font-medium text-[#FFFFFF] break-words [word-wrap:break-word]">
               مع ثورة{' '}
               <span className="bg-gradient-to-l from-purple-300 to-cyan-300 bg-clip-text font-bold text-transparent">
                 الذكاء الاصطناعي
@@ -194,19 +178,16 @@ export default function MissionVisionSection({
           </article>
 
           {/* الفقرة 3 (اليسار): القيمة */}
-          <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[#101018]/85 p-4 sm:p-5 lg:p-5.5 backdrop-blur-xl shadow-[0_0_24px_-6px_rgba(34,211,238,0.18)] transition-colors hover:border-cyan-400/40 overflow-hidden break-words [word-wrap:break-word]">
+          <article className="mission-article-card relative flex h-full flex-col gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-cyan-500/20 bg-[#101018] p-4 sm:p-5 lg:p-5.5 shadow-[0_0_24px_-6px_rgba(34,211,238,0.18)] transition-colors hover:border-cyan-400/40 overflow-hidden break-words [word-wrap:break-word]">
             <div className="flex items-center justify-between">
               <h3 className="font-kufi text-xs sm:text-sm font-bold text-cyan-300">
                 03. القيمة المستدامة
               </h3>
-              <motion.div
-                whileHover={{ scale: 1.08 }}
-                className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-500/10 text-cyan-300 shrink-0"
-              >
+              <div className="flex size-7 sm:size-8 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-500/10 text-cyan-300 shrink-0 transition-transform duration-200 hover:scale-110">
                 <TrendingUp className="size-3.5 sm:size-4" />
-              </motion.div>
+              </div>
             </div>
-            <p className="font-cairo text-xs sm:text-[13px] lg:text-sm leading-relaxed sm:leading-[1.7] font-medium text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [word-wrap:break-word]">
+            <p className="font-cairo text-xs sm:text-[13px] lg:text-sm leading-relaxed sm:leading-[1.7] font-medium text-[#FFFFFF] break-words [word-wrap:break-word]">
               موقعك الإلكتروني هو نقطة جذب زبائنك؛ يعرض منتجاتك، ويستقبل الطلبات
               والحجوزات{' '}
               <span
